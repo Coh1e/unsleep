@@ -141,6 +141,8 @@ DurationChange Model::set_duration(Duration duration) {
         deadline_.reset();
         return DurationChange::updated;
     }
+    // Anchor the deadline to the current reading, never to an accumulated tick
+    // count: a late or dropped timer callback cannot shorten the run.
     deadline_ = add_length(now_, duration_length(duration));
     return DurationChange::updated;
 }
