@@ -20,7 +20,7 @@
 
 电池阈值保存在程序同目录的 `unsleep.settings`，其他选项不保存。删除该文件即可恢复默认阈值；目录不可写时，本次选择仍有效，但无法保存。
 
-目前尚未发布下载版本；C 迁移完成前，源码构建暂时只产出测试。
+目前尚未发布下载版本，可按下方步骤从源码构建。
 
 ## 使用限制
 
@@ -38,7 +38,7 @@ cmake --build build-mingw
 ctest --test-dir build-mingw --output-on-failure
 ```
 
-C 迁移进行中（见 [SPEC.md](SPEC.md#7-术语与已定决策)）：当前构建只包含 settings 模块与其测试，托盘程序的目标暂时移除，这些命令还不能产出 `unsleep.exe`。测试临时数据位于 `.pi/tmp/core-tests/`。
+产物为 `build-mingw/unsleep.exe`，静态链接，只导入系统 DLL。测试按验收域分成 5 个可执行文件，每个是 CTest 的一个用例；测试临时数据位于 `.pi/tmp/core-tests/`。
 
 ## 参与开发
 
