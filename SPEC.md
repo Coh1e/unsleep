@@ -90,7 +90,7 @@ macOS 与 Linux 同类应用只作设计参考。
 - 单调时间驱动。切换有限时长从当前单调时刻重算截止时间；不限时清除截止时间。
 - 墙上时钟与时区变更不影响计时。
 - 到期判断按实际经过时间，不按 tick 次数累计；截止时间锚定当前读数，不累加计数。
-  实现见 `src/core.cpp` 的 `advance_time()` 与 `set_duration()`。
+  实现见 `src/core.c` 的 `advance_time()` 与 `set_duration()`。
 - 达到截止时间后的首个处理周期即停止；正常事件循环下目标延迟不超过 1 秒。
 - 已到期的会话在普通操作之前先应用到期，因此手动停止或开关在截止之后报告"到期"，
   不会重新开启。
@@ -149,14 +149,14 @@ macOS 与 Linux 同类应用只作设计参考。
 
 - 核心模型不调用 Windows API：以明确输入产生可观察状态与动作队列。
   Windows 适配层负责系统采样、托盘、会话与电源事件、请求结果回传。
-- 模块边界：核心模型在 [include/unsleep/core.hpp](include/unsleep/core.hpp) 与
-  [src/core.cpp](src/core.cpp)；阈值持久化在 [include/unsleep/settings.h](include/unsleep/settings.h)
-  与 [src/settings.c](src/settings.c)；系统适配在 [src/win32.cpp](src/win32.cpp)。
+- 模块边界：核心模型在 [include/unsleep/core.h](include/unsleep/core.h) 与
+  [src/core.c](src/core.c)；阈值持久化在 [include/unsleep/settings.h](include/unsleep/settings.h)
+  与 [src/settings.c](src/settings.c)；系统适配仍在 [src/win32.cpp](src/win32.cpp)。
 - 菜单、图标、字体、窗口、设置与电源请求都明确所有权并可靠释放，优先沿用 RAII。
   窗口关联指针不拥有业务对象。外部或回调数据在使用前校验有效性。
 - Windows 回调捕获异常，异常不得跨越系统回调边界。
 - 保持高等级编译告警与既有安全编译选项。静态措施不构成所有路径安全或行为正确的证明。
-- 现有 `core.hpp` / `core.cpp` / `win32.cpp` 的边界是迁移起点，不是要保留的旧接口契约。
+- `src/win32.cpp` 是最后一个待迁移文件，它的边界不是要保留的旧接口契约。
 - 语言与构建基线：**当前代码**为 C++23、原生 Win32、静态 MSVC 运行时（`/MT`），
   无第三方代码依赖。迁移目标（C 优先、MinGW-w64、只用 CMake）与状态见 §7。
   构建要求见 [README.md](README.md#开发环境与构建)。
