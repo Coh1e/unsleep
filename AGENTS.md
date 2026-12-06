@@ -1,38 +1,38 @@
-# 项目协作约定
+# AGENTS.md
 
-## 协作流程
+Agent rules for this repository. Behavior, boundaries, acceptance rules, and terms live in [SPEC.md](SPEC.md); usage and build steps live in [README.md](README.md). Edit SPEC.md before you change behavior; record new decisions in SPEC.md §7 and add no new documents.
 
-人类决定目标、范围、关键取舍与发布；规划与验收代理负责需求、设计、拆票、调度和审查，执行代理负责编码、构建、测试与修复。具体分工见项目配置。
+## Read first
 
-1. 开始任务前确认授权，读取相关 Issue 正文、评论、阻塞关系及验收记录，按任务读取仓库已有规格与环境说明；不要求固定文档名称或目录。暂停后须获人类明确恢复授权，标签、前票关闭及历史状态不构成授权。
-2. 明确目标、范围与可观察验收；复杂工作拆为可独立验收且阻塞关系明确的任务。产品范围记录目标，规格记录技术行为和验收，Issue 记录执行状态，避免重复维护。
-3. 优先通过现有 CLI 下发单项任务，写明标识、目标、输入、工作目录、允许修改范围、约束及验收标准；确有需要再增加桥接、RPC 或服务。超范围决策或前置条件不足时记录阻塞和证据。
-4. 执行代理返回差异与报告；验收代理核对规格及实际证据，不合格则返工，合格后推进已解除阻塞的任务。技能调用不产生额外授权。
-5. 将状态、实际验证、剩余问题和下一步写回对应 Issue。报告包含代码与工具版本、修改差异、命令及退出码、逐项验收和证据位置；分别标明本轮运行、静态检查、历史结果及“未运行”，模型自述或目录存在不能替代证据。仅在跨会话、目录或环境转交时按需生成交接材料，不另建长期交接台账。
+- Changing behavior or judging whether work is done: SPEC.md §3 rules and §5 acceptance matrix.
+- Naming anything: the terms in SPEC.md §7, in code, tests, and commits.
+- Checking what is unverified: SPEC.md §1.
 
-README 面向使用者和开发者，介绍项目、环境准备、构建与运行；AGENTS.md 维护代理协作规则及项目配置。详细资料按需拆分并由入口链接，历史资料仅作追溯。术语表只收领域术语，ADR 按需记录重要取舍。
+## Work rules
 
-## 项目配置
+- Change only what the task needs, and keep unrelated edits out of the diff.
+- C++23, native Win32, CMake + Ninja + MSVC, static runtime (`/MT`), no third-party code. Keep the core model free of Windows APIs.
+- Add or update tests for changed behavior.
+- Keep caches, build output, and scratch data in `.pi/` (git-ignored). One project, one agent.
+- Routine reversible work needs no approval. Ask before deleting data, publishing, or exposing credentials.
+- Track work in GitHub Issues (`Coh1e/unsleep`): `gh --repo Coh1e/unsleep`, long bodies via `--body-file`; labels `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`.
 
-- **角色与授权**：Unsleep 使用 ChatGPT Desktop 规划、设计、管理和验收，可维护协作文档与项目配置；业务及桥接实现、构建、测试、逆向与修复仅由 OpenPi（Pi Coding Agent）通过 DeepSeek API 执行。图片生成和界面设计由 ChatGPT 处理。人类已恢复业务开发、构建/运行及功能测试，按授权任务执行，发布由人类决定。
-- **项目本地化**：一项目一 Agent；工具、配置、依赖、缓存、临时文件、日志及运行数据均写入项目根目录内，可复用已有运行时。不访问其他项目私有配置、凭据或工作区，不做全局安装，不使用 WSL，不修改终端、用户或系统环境变量。必要环境参数仅作用于当前子进程，并在任务中说明范围与理由。此约定不等于操作系统级沙箱。凭据、用户数据、安装目录及生成文件放在被忽略的本地目录，密钥不得进入聊天、报告或仓库。
-- **工具与路径**：Pi 运行时、配置、报告分别为 `.pi/runtime`、`.pi/agent`、`.pi/reports`；逆向按需从项目本地调用 https://github.com/morluto/rea 。工具当前可用性以实际执行证据为准。
-- **技术约束**：C++23 / Win32，CMake、Ninja、MSVC；第三方依赖用 FetchContent 或下载源码到项目内构建，不使用 vcpkg。固定版本或提交，保留来源、校验与许可证；环境准备和构建步骤从 README 的现有入口读取。
-- **任务跟踪**：GitHub Issues，所有操作明确指定 `--repo Coh1e/unsleep`；多行正文用项目内文件和 `--body-file`，覆盖模板中的 heredoc 示例；PR 不作为需求入口。Matt 技能及下列三份模板保持原有流程，执行角色、路径与授权遵循本文件。
+## Verify
 
-## Agent skills
+```powershell
+cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release; cmake --build build-release
+ctest --test-dir build-release --output-on-failure
+node resources/icons/generate-icons-gpt.mjs --check
+```
 
-### Issue tracker
+Run the MSVC environment first (see README). Name every check that did not run; never report a planned check as done.
 
-任务与规格使用 GitHub 仓库 Coh1e/unsleep 的 Issues 跟踪。
-详见 `docs/agents/issue-tracker.md`。
+## Finish
 
-### Triage labels
+Report the result, key changes, checks with outcomes, and remaining limitations. End with exactly one next action:
 
-使用五个默认 triage 标签。
-详见 `docs/agents/triage-labels.md`。
+```text
+Next action: [one specific action] / Chat: SAME | NEW / Reason: [why] / Prompt: [ready-to-use]
+```
 
-### Domain docs
-
-采用 single-context：根目录 GLOSSARY.md 与 docs/adr/。
-详见 `docs/agents/domain.md`。
+Use `SAME` while the current context still helps; use `NEW` for independent work, with a self-contained prompt.

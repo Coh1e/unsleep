@@ -88,7 +88,7 @@ constexpr int icon_app = 128;
 // strokes for a light taskbar, dark-*.ico holds light strokes for a dark one)
 // and one id per configuration combination. The table is fixed and small on
 // purpose: the runtime picks an id with a lookup instead of drawing an icon.
-// Kept in step with resources/unsleep.rc and resources/icons/DESIGN.md.
+// Kept in step with resources/unsleep.rc and SPEC.md, section 6.
 constexpr int icon_light_inactive = 130;
 constexpr int icon_dark_inactive = 144;
 

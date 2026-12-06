@@ -11,7 +11,7 @@
 //   light-*.ico  -> dark strokes, for a LIGHT taskbar
 //   dark-*.ico   -> light strokes, for a DARK taskbar
 // src/win32.cpp maps the measured background and the selected options onto
-// these ids; resources/icons/DESIGN.md documents the table.
+// these ids; SPEC.md, section 6, documents the table.
 130 ICON "light-inactive.ico"
 140 ICON "light-active.ico"
 150 ICON "light-screen.ico"

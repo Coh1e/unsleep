@@ -15,7 +15,7 @@
 //   5. pack the seven sizes into a PNG-in-ICO container.
 //
 // The sheet already carries every state as a drawing of its own. What the six
-// cells actually contain, read off the source pixels (see DESIGN.md):
+// cells actually contain, read off the source pixels (see SPEC.md, section 6):
 //
 //   ON       cup + steam + face, no mark          -> running
 //   OFF      cup only, no mark                    -> stopped
@@ -56,7 +56,7 @@
 //   node resources/icons/generate-icons-gpt.mjs --report        # coverage table
 //   node resources/icons/generate-icons-gpt.mjs --dump <txt>    # composition
 //
-// The source artwork was drawn by GPT for this project; docs/RESOURCE-SOURCES.md
+// The source artwork was drawn by GPT for this project; SPEC.md, section 6,
 // records the file and its SHA-256. It is licensed under the repository MIT
 // licence together with everything generated from it.
 
