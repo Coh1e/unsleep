@@ -20,7 +20,7 @@
 
 电池阈值保存在程序同目录的 `unsleep.settings`，其他选项不保存。删除该文件即可恢复默认阈值；目录不可写时，本次选择仍有效，但无法保存。
 
-目前尚未发布下载版本，可按下方步骤从源码构建。
+目前尚未发布下载版本；C 迁移完成前，源码构建暂时只产出测试。
 
 ## 使用限制
 
@@ -30,14 +30,7 @@ Unsleep 请求 Windows 阻止空闲自动休眠，不改变系统电源策略，
 
 ## 开发环境与构建
 
-需要 Windows、CMake ≥ 3.28，以及下列任一工具链：
-
-- **MinGW-w64**：GCC ≥ 13，并需要 `gcc`、`g++`、`windres`、`make` 都在 `PATH` 上。
-- **MSVC**：Visual Studio 或 Build Tools 的 C++ 工具、Windows SDK，以及 Ninja。
-
-两种方式都产出单个 exe，静态链接，无第三方运行库依赖。
-
-### MinGW-w64
+需要 Windows、CMake ≥ 3.28、MinGW-w64（GCC ≥ 13），并需要 `gcc`、`windres`、`make` 都在 `PATH` 上。
 
 ```powershell
 cmake -S . -B build-mingw -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_MAKE_PROGRAM=make
@@ -45,26 +38,7 @@ cmake --build build-mingw
 ctest --test-dir build-mingw --output-on-failure
 ```
 
-产物为 `build-mingw/unsleep.exe`，只导入系统 DLL（ADVAPI32、KERNEL32、msvcrt、SHELL32、USER32、WTSAPI32）。测试临时数据位于 `.pi/tmp/core-tests/`。
-
-### MSVC
-
-使用 C++23 与静态 MSVC 运行时（`/MT`）。在项目根目录执行以下命令，先将 `vcvars64.bat` 路径改为本机安装位置；环境设置只作用于子进程，临时文件和构建产物留在项目内。
-
-```powershell
-New-Item -ItemType Directory -Force .pi/tmp | Out-Null
-# 在当前 PowerShell 的子进程中设置临时目录，不修改持久环境
-powershell -NoProfile -Command {
-    $env:TEMP = Join-Path $PWD '.pi/tmp'
-    $env:TMP = $env:TEMP
-    $vcvars = 'C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat'
-    cmd /c "`"$vcvars`" && cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build-release && ctest --test-dir build-release --output-on-failure"
-    exit $LASTEXITCODE
-}
-```
-产物为 `build-release/unsleep.exe`。运行后立即开启防休眠。
-
-修改图标原稿或转换脚本后，使用已有 Node.js 执行 `node resources/icons/generate-icons-gpt.mjs`，再重新构建。CMake 已跟踪图标和清单依赖。图标的生成参数与资源 ID 见 [SPEC.md](SPEC.md#6-资源与许可)。
+C 迁移进行中（见 [SPEC.md](SPEC.md#7-术语与已定决策)）：当前构建只包含 settings 模块与其测试，托盘程序的目标暂时移除，这些命令还不能产出 `unsleep.exe`。测试临时数据位于 `.pi/tmp/core-tests/`。
 
 ## 参与开发
 

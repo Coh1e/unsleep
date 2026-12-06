@@ -127,7 +127,7 @@ macOS 与 Linux 同类应用只作设计参考。
 ### 3.7 持久化
 
 只持久化电池阈值，存于程序同目录的 `unsleep.settings`；文件格式与解析规则见
-[include/unsleep/settings.hpp](include/unsleep/settings.hpp)。
+[include/unsleep/settings.h](include/unsleep/settings.h)。
 不写注册表，不写 AppData，不使用同步或通用配置框架。
 
 - 文件缺失、内容非法或格式不符：回退默认 20%。
@@ -150,8 +150,8 @@ macOS 与 Linux 同类应用只作设计参考。
 - 核心模型不调用 Windows API：以明确输入产生可观察状态与动作队列。
   Windows 适配层负责系统采样、托盘、会话与电源事件、请求结果回传。
 - 模块边界：核心模型在 [include/unsleep/core.hpp](include/unsleep/core.hpp) 与
-  [src/core.cpp](src/core.cpp)；阈值持久化在 [include/unsleep/settings.hpp](include/unsleep/settings.hpp)
-  与 [src/settings.cpp](src/settings.cpp)；系统适配在 [src/win32.cpp](src/win32.cpp)。
+  [src/core.cpp](src/core.cpp)；阈值持久化在 [include/unsleep/settings.h](include/unsleep/settings.h)
+  与 [src/settings.c](src/settings.c)；系统适配在 [src/win32.cpp](src/win32.cpp)。
 - 菜单、图标、字体、窗口、设置与电源请求都明确所有权并可靠释放，优先沿用 RAII。
   窗口关联指针不拥有业务对象。外部或回调数据在使用前校验有效性。
 - Windows 回调捕获异常，异常不得跨越系统回调边界。
@@ -285,9 +285,10 @@ node resources/icons/generate-icons-gpt.mjs --report   # 单元格、合成块�
    `CMakeLists.txt` 只列 `.c` 与 `.h`。
 8. C++ 的例外只有一条路径：确有必要时，隔离在单个翻译单元内、对外只暴露 C 接口，
    并先在本节记一条决定。没有这条记录就不引入。
-9. 语言版本为 C89：只用 C89 语法与库。唯一的具名扩展是 `//` 行注释，因此 GCC 用
-   `-std=c89`，不启用 `-pedantic-errors`。不得使用 `stdint.h`、`stdbool.h`、`long long`、
-   指定初始化器、复合字面量、变长数组与块中段声明。
+9. 语言版本为 C89，按 ISO 模式编译（GCC `-std=c90`，即 `-std=c89` 的现行拼写）。注释只用
+   `/* */`：GCC 15 在 C89 模式下把 `//` 判为错误，`-Wno-comment` 也关不掉；唯一能接受 `//`
+   的是 `-std=gnu90`，那会同时放开整套 GNU 扩展，因此不采用。不得使用 `stdint.h`、
+   `stdbool.h`、`long long`、指定初始化器、复合字面量、变长数组与块中段声明。
 10. 运行时用 msvcrt（MinGW 默认）并静态链接；不引入 UCRT，也不引入第三方运行库。
 11. 宽字符格式化统一走 `StringCchPrintfW`（strsafe）。不用 `_snwprintf`：它不保证终止符，
     而 C89 没有 `snprintf`。
