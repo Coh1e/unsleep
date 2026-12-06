@@ -27,17 +27,28 @@ jobs:
           }
           "version=$version" >> $env:GITHUB_OUTPUT
 
+      # The build baseline is MinGW-w64 (SPEC.md section 7, item 6), so the runner
+      # gets the same toolchain the README asks for instead of MSVC.
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-make
+
       - name: Configure
-        shell: pwsh
-        run: cmake -S . -B build -A x64
+        shell: msys2 {0}
+        run: cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
 
       - name: Build
-        shell: pwsh
-        run: cmake --build build --config Release
+        shell: msys2 {0}
+        run: cmake --build build
 
       - name: Test
-        shell: pwsh
-        run: ctest --test-dir build -C Release --output-on-failure
+        shell: msys2 {0}
+        run: ctest --test-dir build --output-on-failure
 
       - name: Package
         shell: pwsh
@@ -45,7 +56,7 @@ jobs:
           $version = '${{ steps.version.outputs.version }}'
           $asset = "unsleep-v$version-x64.zip"
           New-Item -ItemType Directory -Path dist -Force | Out-Null
-          Copy-Item ./build/Release/unsleep.exe ./dist/
+          Copy-Item ./build/unsleep.exe ./dist/
           Copy-Item ./LICENSE ./dist/
           Compress-Archive -Path ./dist/unsleep.exe, ./dist/LICENSE -DestinationPath $asset
           $hash = (Get-FileHash -Path $asset -Algorithm SHA256).Hash.ToLower()
