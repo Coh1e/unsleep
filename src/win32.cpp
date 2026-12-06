@@ -246,25 +246,47 @@ const char* session_name(SessionState state) noexcept {
     return "unknown";
 }
 
+// WTSINFOEXW carries the session lock state. MinGW-w64's wtsapi32.h omits the
+// structure, the WTS_INFO_CLASS value and the WTS_SESSIONSTATE_* constants
+// together, so they are declared here. The layout and the values are fixed by
+// the documented Windows ABI, not guesses. Only the level-1 member of the
+// union is modelled, so the size guard below checks the level-1 layout rather
+// than the whole union.
+constexpr WTS_INFO_CLASS wts_session_info_ex = static_cast<WTS_INFO_CLASS>(25);
+
+struct wtsinfoex_level1w {
+    ULONG SessionId;
+    WTS_CONNECTSTATE_CLASS SessionState;
+    LONG SessionFlags;
+};
+
+struct wtsinfoexw {
+    LONG Level;
+    wtsinfoex_level1w Level1; // first member of the documented union
+};
+
+constexpr LONG wts_sessionstate_lock = 0;
+constexpr LONG wts_sessionstate_unlock = 1;
+
 // Reads the current lock state once at startup. Lock state cannot be inferred
 // from a missing event, so an unreadable value is reported as unknown and the
 // model keeps screen keep-awake paused until an explicit unlock notification.
 std::optional<bool> query_session_locked() noexcept {
     LPWSTR buffer = nullptr;
     DWORD bytes = 0;
-    if (!WTSQuerySessionInformationW(WTS_CURRENT_SERVER_HANDLE, WTS_CURRENT_SESSION, WTSSessionInfoEx,
+    if (!WTSQuerySessionInformationW(WTS_CURRENT_SERVER_HANDLE, WTS_CURRENT_SESSION, wts_session_info_ex,
                                      &buffer, &bytes) ||
         !buffer) {
         return std::nullopt;
     }
     std::optional<bool> locked;
-    if (bytes >= sizeof(WTSINFOEXW)) {
-        const auto* info = reinterpret_cast<const WTSINFOEXW*>(buffer);
+    if (bytes >= sizeof(wtsinfoexw)) {
+        const auto* info = reinterpret_cast<const wtsinfoexw*>(buffer);
         if (info->Level == 1) {
-            const LONG flags = info->Data.WTSInfoExLevel1.SessionFlags;
-            if (flags == static_cast<LONG>(WTS_SESSIONSTATE_LOCK)) {
+            const LONG flags = info->Level1.SessionFlags;
+            if (flags == wts_sessionstate_lock) {
                 locked = true;
-            } else if (flags == static_cast<LONG>(WTS_SESSIONSTATE_UNLOCK)) {
+            } else if (flags == wts_sessionstate_unlock) {
                 locked = false;
             }
         }

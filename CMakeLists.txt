@@ -83,4 +83,14 @@ if(MSVC)
     endif()
   endforeach()
   target_link_options(unsleep PRIVATE /DYNAMICBASE /NXCOMPAT /GUARD:CF /MANIFEST:NO)
+elseif(MINGW)
+  # The entry point is wWinMain, which MinGW selects only with -municode.
+  # -static keeps the "no runtime DLLs" promise the README makes: without it
+  # the exe depends on libstdc++-6.dll and libgcc_s_seh-1.dll.
+  foreach(target unsleep_core unsleep unsleep_core_tests)
+    if(TARGET ${target})
+      target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:-Wall;-Wextra>")
+    endif()
+  endforeach()
+  target_link_options(unsleep PRIVATE -municode -static)
 endif()

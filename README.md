@@ -30,9 +30,26 @@ Unsleep 请求 Windows 阻止空闲自动休眠，不改变系统电源策略，
 
 ## 开发环境与构建
 
-需要 Windows、CMake ≥ 3.28、Ninja、Visual Studio 或 Build Tools 中的 MSVC C++ 工具及 Windows SDK。使用 C++23、静态 MSVC 运行时（`/MT`），当前无第三方代码依赖。
+需要 Windows、CMake ≥ 3.28，以及下列任一工具链：
 
-在项目根目录执行以下 PowerShell 命令。先将 `vcvars64.bat` 路径改为本机安装位置；环境设置只作用于子进程，临时文件和构建产物留在项目内。
+- **MinGW-w64**：GCC ≥ 13，并需要 `gcc`、`g++`、`windres`、`make` 都在 `PATH` 上。
+- **MSVC**：Visual Studio 或 Build Tools 的 C++ 工具、Windows SDK，以及 Ninja。
+
+两种方式都产出单个 exe，静态链接，无第三方运行库依赖。
+
+### MinGW-w64
+
+```powershell
+cmake -S . -B build-mingw -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_MAKE_PROGRAM=make
+cmake --build build-mingw
+ctest --test-dir build-mingw --output-on-failure
+```
+
+产物为 `build-mingw/unsleep.exe`，只导入系统 DLL（ADVAPI32、KERNEL32、msvcrt、SHELL32、USER32、WTSAPI32）。测试临时数据位于 `.pi/tmp/core-tests/`。
+
+### MSVC
+
+使用 C++23 与静态 MSVC 运行时（`/MT`）。在项目根目录执行以下命令，先将 `vcvars64.bat` 路径改为本机安装位置；环境设置只作用于子进程，临时文件和构建产物留在项目内。
 
 ```powershell
 New-Item -ItemType Directory -Force .pi/tmp | Out-Null
@@ -45,7 +62,7 @@ powershell -NoProfile -Command {
     exit $LASTEXITCODE
 }
 ```
-产物为 `build-release/unsleep.exe`。运行后立即开启防休眠；测试临时数据位于 `.pi/tmp/core-tests/`。
+产物为 `build-release/unsleep.exe`。运行后立即开启防休眠。
 
 修改图标原稿或转换脚本后，使用已有 Node.js 执行 `node resources/icons/generate-icons-gpt.mjs`，再重新构建。CMake 已跟踪图标和清单依赖。图标的生成参数与资源 ID 见 [SPEC.md](SPEC.md#6-资源与许可)。
 
