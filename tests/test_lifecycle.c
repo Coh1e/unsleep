@@ -3,12 +3,10 @@
 
 #include <wchar.h>
 
-/* Ported from tests/core_tests.cpp: defaults_and_lifecycle,
- * battery_gate_at_start, battery_gate_while_running, unknown_during_run,
- * request_feedback, late_callbacks_and_idempotency,
- * unknown_presence_on_ac_while_running, manual_start_after_stopped_data_change,
- * threshold_matrix, threshold_change_behavior and invalid_threshold_falls_back.
- * The driver fixture plays the adapter and owns the controllable clock. */
+/* Lifecycle suite: defaults, battery gates at start and while running, unknown
+ * data, request feedback, late callbacks and idempotency, the threshold matrix
+ * and its fallback. The driver fixture plays the adapter and owns the
+ * controllable clock. */
 
 static void defaults_and_lifecycle(void)
 {
@@ -40,10 +38,9 @@ static void defaults_and_lifecycle(void)
               "Start queues one system request");
     u_driver_drain(&driver);
     CHECK_MSG(u_notification_count(&driver) == 0, "Normal start is silent");
-    ++driver.applies;
+    /* The adapter reports the result of the request it just took. */
     unsleep_model_on_request_result(&driver.model, 1, 0);
     u_driver_drain(&driver);
-    CHECK_MSG(driver.applies == 1, "System request applied once");
     CHECK_MSG(unsleep_model_request_confirmed(&driver.model), "System accepted the request");
     CHECK_MSG(u_status_contains(&driver.model, L"运行中"), "Running state shown");
     CHECK_MSG(u_status_contains(&driver.model, L"允许息屏"),
@@ -75,8 +72,11 @@ static void defaults_and_lifecycle(void)
     CHECK_MSG(unsleep_model_start(&driver.model), "Restart after stop succeeds");
     CHECK_MSG(!unsleep_model_request_confirmed(&driver.model),
               "Restart requires a fresh confirmation");
-    u_driver_drain(&driver);
-    CHECK_MSG(driver.applies == 2, "Restart applies the system request again");
+    count = unsleep_model_take_actions(&driver.model, actions,
+                                       UNSLEEP_ACTION_QUEUE_CAPACITY);
+    CHECK_MSG(count == 1 && actions[0] == UNSLEEP_ACTION_APPLY_SYSTEM,
+              "Restart queues one system request");
+    unsleep_model_on_request_result(&driver.model, 1, 0);
     CHECK_MSG(unsleep_model_request_confirmed(&driver.model), "Restart confirmed");
 
     CHECK_MSG(unsleep_model_start(&driver.model), "Repeated start keeps the running session");

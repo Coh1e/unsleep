@@ -10,7 +10,7 @@
 // configuration combination. The id follows the picture, not the file name:
 //   light-*.ico  -> dark strokes, for a LIGHT taskbar
 //   dark-*.ico   -> light strokes, for a DARK taskbar
-// src/win32.cpp maps the measured background and the selected options onto
+// src/win32.c maps the measured background and the selected options onto
 // these ids; SPEC.md, section 6, documents the table.
 130 ICON "light-inactive.ico"
 140 ICON "light-active.ico"

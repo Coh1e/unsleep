@@ -137,7 +137,7 @@ const ICO_SIZES = [16, 20, 24, 32, 48, 64, 256];
 
 // `background` is the taskbar the file is drawn for, `palette` the ink it
 // carries; a light taskbar therefore pairs with the dark palette. Kept in step
-// with resources/unsleep.rc and src/win32.cpp.
+// with resources/unsleep.rc and src/win32.c.
 const INKS = {
   dark: { stroke: [0x1c, 0x1c, 0x1c], steam: [0x1b, 0x6b, 0x2f] },
   light: { stroke: [0xe8, 0xe8, 0xe8], steam: [0x60, 0xc9, 0x72] },

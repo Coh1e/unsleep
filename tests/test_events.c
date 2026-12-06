@@ -1,13 +1,11 @@
 #include "test_harness.h"
 #include "test_support.h"
 
-/* C89 port of the event-interlacing suites:
- * events_sleep_and_resume, events_lock_expiry_and_battery and
- * events_failure_and_late_results from tests/core_tests.cpp.
+/* Event-interlacing suite: sleep and resume, lock with expiry and battery, and
+ * failures with late results.
  *
- * The Interleave fixture from the C++ suite is a static helper here: it starts
- * a confirmed session (optionally with the display request) so each block reads
- * the same way as the original.
+ * The Interleave fixture is a static helper: it starts a confirmed session
+ * (optionally with the display request) so each block reads the same way.
  */
 
 /* --- fixtures ------------------------------------------------------------ */

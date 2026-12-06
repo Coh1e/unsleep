@@ -1,4 +1,4 @@
-/* Duration suite, ported from tests/core_tests.cpp: the four tiers, deadline
+/* Duration suite: the four tiers, deadline
  * boundaries, retiming, expiry cross events, clock edges, the deadline-versus-
  * intent boundaries, and restart after every stop reason.
  *

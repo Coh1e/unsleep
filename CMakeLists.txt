@@ -82,8 +82,8 @@ if(BUILD_TESTING)
 endif()
 
 # MinGW only. The entry point is wWinMain, which MinGW selects with -municode,
-# and -static keeps the "no runtime DLLs" promise: without it the exe depends on
-# libstdc++-6.dll and libgcc_s_seh-1.dll.
+# and -static keeps the "no runtime DLLs" promise: without it the C runtime
+# helpers come from libgcc_s_seh-1.dll and libwinpthread-1.dll.
 target_link_options(unsleep PRIVATE -municode -static)
 
 foreach(target unsleep_core unsleep unsleep_settings_tests unsleep_lifecycle_tests unsleep_display_tests
