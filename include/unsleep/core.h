@@ -162,6 +162,7 @@ unsleep_duration_change unsleep_model_set_duration(unsleep_model *model, unsleep
 unsleep_threshold_change unsleep_model_set_threshold(unsleep_model *model, int percent);
 
 void unsleep_model_set_threshold_persisted(unsleep_model *model, int persisted);
+int unsleep_model_threshold_persisted(const unsleep_model *model);
 
 /* Platform inputs. */
 void unsleep_model_observe(unsleep_model *model, const unsleep_battery_sample *sample);

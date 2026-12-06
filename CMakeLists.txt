@@ -12,12 +12,55 @@ set(CMAKE_C_STANDARD 90)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
-# The tray application is paused during the C migration (SPEC.md section 7).
-# Its C++ sources and the icon/resource wiring are in git history at commit
-# 7fd1f6d; they come back as src/win32.c and a resources target when that slice
-# lands. Until then only the ported modules and their tests build.
-add_library(unsleep_core src/settings.c src/core.c)
+add_library(unsleep_core src/settings.c src/core.c src/strings.c)
 target_include_directories(unsleep_core PUBLIC include)
+
+# The icon resources. Listed explicitly so replacing an .ico is a real build
+# dependency: without this, editing an icon leaves a stale .rc.res and the link
+# has "no work to do" even though the binary still carries the old picture. The
+# paths are absolute because the OBJECT_DEPENDS edge is resolved from the build
+# directory, not the source directory.
+set(UNSLEEP_ICON_NAMES
+  app.ico
+  light-inactive.ico
+  light-active.ico
+  light-screen.ico
+  light-screen-paused.ico
+  light-duration.ico
+  light-screen-duration.ico
+  light-screen-paused-duration.ico
+  dark-inactive.ico
+  dark-active.ico
+  dark-screen.ico
+  dark-screen-paused.ico
+  dark-duration.ico
+  dark-screen-duration.ico
+  dark-screen-paused-duration.ico
+)
+set(UNSLEEP_ICONS)
+foreach(name ${UNSLEEP_ICON_NAMES})
+  list(APPEND UNSLEEP_ICONS "${CMAKE_CURRENT_SOURCE_DIR}/resources/${name}")
+endforeach()
+set(UNSLEEP_MANIFEST "${CMAKE_CURRENT_SOURCE_DIR}/resources/app.manifest")
+
+# The icon artwork the .ico files are converted from, plus the converter itself.
+# They are not compiled, but a build that used them should notice when they
+# change: rebuilding the .ico by hand and forgetting to reconfigure is exactly
+# how stale pictures shipped before.
+set(UNSLEEP_ICON_SOURCES
+  "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/source/gpt-cup-refinement-002.png"
+  "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/generate-icons-gpt.mjs"
+)
+
+add_executable(unsleep WIN32 src/win32.c resources/unsleep.rc)
+# The .rc includes the icons by file name, so CMake cannot see the edges on its
+# own; declare them explicitly. OBJECT_DEPENDS is what makes `cmake --build`
+# actually recompile the resources when a picture changes.
+set_source_files_properties(${UNSLEEP_ICONS} ${UNSLEEP_MANIFEST} PROPERTIES HEADER_FILE_ONLY TRUE)
+set_property(SOURCE resources/unsleep.rc APPEND PROPERTY OBJECT_DEPENDS "${UNSLEEP_ICONS};${UNSLEEP_MANIFEST}")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${UNSLEEP_ICON_SOURCES})
+target_compile_definitions(unsleep PRIVATE UNICODE _UNICODE _WIN32_WINNT=0x0A00)
+target_link_libraries(unsleep PRIVATE unsleep_core user32 shell32 advapi32 wtsapi32)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -38,7 +81,12 @@ if(BUILD_TESTING)
   endforeach()
 endif()
 
-foreach(target unsleep_core unsleep_settings_tests unsleep_lifecycle_tests unsleep_display_tests
+# MinGW only. The entry point is wWinMain, which MinGW selects with -municode,
+# and -static keeps the "no runtime DLLs" promise: without it the exe depends on
+# libstdc++-6.dll and libgcc_s_seh-1.dll.
+target_link_options(unsleep PRIVATE -municode -static)
+
+foreach(target unsleep_core unsleep unsleep_settings_tests unsleep_lifecycle_tests unsleep_display_tests
                  unsleep_duration_tests unsleep_events_tests)
   if(TARGET ${target})
     target_compile_options(${target} PRIVATE -Wall -Wextra)

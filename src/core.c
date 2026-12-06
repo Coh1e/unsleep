@@ -3,9 +3,7 @@
 #include <string.h>
 #include <wchar.h>
 
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#include <strsafe.h>
+#include "unsleep/strings.h"
 
 /* Text formatting goes through strsafe (SPEC.md section 7, item 11): it always
  * terminates the buffer and never writes past it. It is a CRT wrapper, not a
@@ -76,7 +74,7 @@ static void push_action(unsleep_model *model, unsleep_action action)
 static void push_notification(unsleep_model *model, const wchar_t *text)
 {
     if (model->notification_count >= UNSLEEP_NOTIFICATION_COUNT) return;
-    (void)StringCchCopyW(model->notifications[model->notification_count], UNSLEEP_NOTIFICATION_CAPACITY,
+    (void)unsleep_copy_w(model->notifications[model->notification_count], UNSLEEP_NOTIFICATION_CAPACITY,
                          text);
     model->notification_count++;
 }
@@ -471,7 +469,7 @@ void unsleep_model_on_request_result(unsleep_model *model, int accepted, int err
     enter_stop(model, UNSLEEP_STOP_REQUEST_FAILED, 1);
     if (error_code != 0) {
         wchar_t message[UNSLEEP_NOTIFICATION_CAPACITY];
-        (void)StringCchPrintfW(message, UNSLEEP_NOTIFICATION_CAPACITY, L"系统请求失败（错误 %d），防休眠已停止",
+        (void)unsleep_fmt_w(message, UNSLEEP_NOTIFICATION_CAPACITY, L"系统请求失败（错误 %d），防休眠已停止",
                                error_code);
         notify_fault(model, message);
     } else {
@@ -490,7 +488,7 @@ void unsleep_model_on_display_result(unsleep_model *model, int accepted, int err
         enter_stop(model, UNSLEEP_STOP_REQUEST_FAILED, 1);
         if (error_code != 0) {
             wchar_t message[UNSLEEP_NOTIFICATION_CAPACITY];
-            (void)StringCchPrintfW(message, UNSLEEP_NOTIFICATION_CAPACITY,
+            (void)unsleep_fmt_w(message, UNSLEEP_NOTIFICATION_CAPACITY,
                                    L"屏幕请求失败（错误 %d），防休眠已停止", error_code);
             notify_fault(model, message);
         } else {
@@ -538,7 +536,7 @@ void unsleep_model_on_display_release_result(unsleep_model *model, int released,
     enter_stop(model, UNSLEEP_STOP_REQUEST_FAILED, 1);
     if (error_code != 0) {
         wchar_t message[UNSLEEP_NOTIFICATION_CAPACITY];
-        (void)StringCchPrintfW(message, UNSLEEP_NOTIFICATION_CAPACITY,
+        (void)unsleep_fmt_w(message, UNSLEEP_NOTIFICATION_CAPACITY,
                                L"屏幕请求释放失败（错误 %d），防休眠已停止", error_code);
         notify_fault(model, message);
     } else {
@@ -597,6 +595,11 @@ void unsleep_model_set_threshold_persisted(unsleep_model *model, int persisted)
     model->threshold_persisted = persisted ? 1 : 0;
 }
 
+int unsleep_model_threshold_persisted(const unsleep_model *model)
+{
+    return model->threshold_persisted;
+}
+
 int unsleep_model_remaining_time(const unsleep_model *model, unsigned long *seconds)
 {
     unsigned long remaining;
@@ -632,7 +635,7 @@ int unsleep_model_take_notifications(unsleep_model *model,
     count = model->notification_count;
     if (count > capacity) count = capacity;
     for (i = 0; i < count; i++) {
-        (void)StringCchCopyW(out[i], UNSLEEP_NOTIFICATION_CAPACITY, model->notifications[i]);
+        (void)unsleep_copy_w(out[i], UNSLEEP_NOTIFICATION_CAPACITY, model->notifications[i]);
     }
     model->notification_count = 0;
     return count;
@@ -645,13 +648,13 @@ static void remaining_text(const unsleep_model *model, wchar_t *out, size_t capa
     unsigned long seconds;
 
     if (!unsleep_model_remaining_time(model, &seconds)) {
-        (void)StringCchCopyW(out, capacity, L"不限时");
+        (void)unsleep_copy_w(out, capacity, L"不限时");
         return;
     }
     if (seconds >= 60UL) {
-        (void)StringCchPrintfW(out, capacity, L"剩余 %lu 分 %lu 秒", seconds / 60UL, seconds % 60UL);
+        (void)unsleep_fmt_w(out, capacity, L"剩余 %lu 分 %lu 秒", seconds / 60UL, seconds % 60UL);
     } else {
-        (void)StringCchPrintfW(out, capacity, L"剩余 %lu 秒", seconds);
+        (void)unsleep_fmt_w(out, capacity, L"剩余 %lu 秒", seconds);
     }
 }
 
@@ -659,86 +662,86 @@ int unsleep_model_status_text(const unsleep_model *model, wchar_t *out, size_t c
 {
     wchar_t text[UNSLEEP_STATUS_CAPACITY];
     wchar_t remaining[64];
-    HRESULT result;
+    int result;
 
     if (out == NULL || capacity == 0) return 0;
 
     if (model->running) {
         remaining_text(model, remaining, sizeof remaining / sizeof remaining[0]);
         if (!model->confirmed) {
-            result = StringCchCopyW(text, UNSLEEP_STATUS_CAPACITY,
+            result = unsleep_copy_w(text, UNSLEEP_STATUS_CAPACITY,
                                     model->display_selected ? L"正在请求防休眠与屏幕常亮…"
                                                             : L"正在请求防休眠…");
         } else if (!model->display_selected) {
-            result = StringCchPrintfW(text, UNSLEEP_STATUS_CAPACITY,
+            result = unsleep_fmt_w(text, UNSLEEP_STATUS_CAPACITY,
                                       L"防休眠运行中（系统已接受请求，允许息屏，%ls）", remaining);
         } else if (model->session_state == UNSLEEP_SESSION_UNKNOWN) {
-            result = StringCchPrintfW(
+            result = unsleep_fmt_w(
                 text, UNSLEEP_STATUS_CAPACITY,
                 L"防休眠运行中（系统已接受请求，锁定状态未知，屏幕常亮已暂缓，%ls）", remaining);
         } else if (model->session_state == UNSLEEP_SESSION_LOCKED) {
-            result = StringCchPrintfW(
+            result = unsleep_fmt_w(
                 text, UNSLEEP_STATUS_CAPACITY,
                 L"防休眠运行中（系统已接受请求，锁屏期间已释放屏幕请求，解锁后恢复，%ls）", remaining);
         } else if (model->display_confirmed) {
-            result = StringCchPrintfW(text, UNSLEEP_STATUS_CAPACITY,
+            result = unsleep_fmt_w(text, UNSLEEP_STATUS_CAPACITY,
                                       L"防休眠运行中（系统及屏幕请求已接受，%ls）", remaining);
         } else {
-            result = StringCchPrintfW(
+            result = unsleep_fmt_w(
                 text, UNSLEEP_STATUS_CAPACITY,
                 L"防休眠运行中（系统已接受请求，正在请求屏幕常亮…，%ls）", remaining);
         }
     } else {
         switch (model->reason) {
         case UNSLEEP_STOP_MANUAL:
-            result = StringCchCopyW(text, UNSLEEP_STATUS_CAPACITY, L"已停止（手动停止）");
+            result = unsleep_copy_w(text, UNSLEEP_STATUS_CAPACITY, L"已停止（手动停止）");
             break;
         case UNSLEEP_STOP_EXPIRED:
-            result = StringCchCopyW(text, UNSLEEP_STATUS_CAPACITY, L"已停止（持续时间到期）");
+            result = unsleep_copy_w(text, UNSLEEP_STATUS_CAPACITY, L"已停止（持续时间到期）");
             break;
         case UNSLEEP_STOP_LOW_BATTERY:
-            result = StringCchPrintfW(text, UNSLEEP_STATUS_CAPACITY, L"已停止（电量不高于 %d%%）",
+            result = unsleep_fmt_w(text, UNSLEEP_STATUS_CAPACITY, L"已停止（电量不高于 %d%%）",
                                       model->threshold);
             break;
         case UNSLEEP_STOP_BATTERY_UNKNOWN:
-            result = StringCchCopyW(text, UNSLEEP_STATUS_CAPACITY, L"已停止（电池状态未知）");
+            result = unsleep_copy_w(text, UNSLEEP_STATUS_CAPACITY, L"已停止（电池状态未知）");
             break;
         case UNSLEEP_STOP_REQUEST_FAILED:
             if (model->last_error != 0) {
-                result = StringCchPrintfW(text, UNSLEEP_STATUS_CAPACITY, L"已停止（%ls请求失败，错误 %d）",
+                result = unsleep_fmt_w(text, UNSLEEP_STATUS_CAPACITY, L"已停止（%ls请求失败，错误 %d）",
                                           target_name(model->failed_request), model->last_error);
             } else {
-                result = StringCchPrintfW(text, UNSLEEP_STATUS_CAPACITY, L"已停止（%ls请求失败）",
+                result = unsleep_fmt_w(text, UNSLEEP_STATUS_CAPACITY, L"已停止（%ls请求失败）",
                                           target_name(model->failed_request));
             }
             break;
         case UNSLEEP_STOP_SLEEP:
-            result = StringCchCopyW(text, UNSLEEP_STATUS_CAPACITY, L"已停止（系统睡眠）");
+            result = unsleep_copy_w(text, UNSLEEP_STATUS_CAPACITY, L"已停止（系统睡眠）");
             break;
         case UNSLEEP_STOP_NONE:
         default:
-            result = StringCchCopyW(text, UNSLEEP_STATUS_CAPACITY, L"已停止");
+            result = unsleep_copy_w(text, UNSLEEP_STATUS_CAPACITY, L"已停止");
             break;
         }
     }
 
     /* Suffixes are appended in the product order: system, display, settings. */
     if (model->release_unconfirmed) {
-        result = StringCchCatW(text, UNSLEEP_STATUS_CAPACITY, L"；系统请求释放未确认");
+        result = unsleep_append_w(text, UNSLEEP_STATUS_CAPACITY, L"；系统请求释放未确认");
     }
     if (model->display_release_unconfirmed) {
-        result = StringCchCatW(text, UNSLEEP_STATUS_CAPACITY, L"；屏幕请求释放未确认");
+        result = unsleep_append_w(text, UNSLEEP_STATUS_CAPACITY, L"；屏幕请求释放未确认");
     }
     if (!model->threshold_persisted) {
-        result = StringCchCatW(text, UNSLEEP_STATUS_CAPACITY, L"；电池阈值设置未保存");
+        result = unsleep_append_w(text, UNSLEEP_STATUS_CAPACITY, L"；电池阈值设置未保存");
     }
 
     if (wcslen(text) + 1 > capacity) {
-        (void)StringCchCopyNW(out, capacity, text, capacity - 1);
+        (void)unsleep_copy_w(out, capacity, text);
         return 0;
     }
     /* text is sized for the longest product message, so only the caller's
      * buffer can be too small; the final copy is the one that can truncate. */
-    result = StringCchCopyW(out, capacity, text);
-    return FAILED(result) ? 0 : 1;
+    result = unsleep_copy_w(out, capacity, text);
+    return !(result) ? 0 : 1;
 }
