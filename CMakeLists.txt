@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
-project(Unsleep VERSION 0.1.0 LANGUAGES C RC)
+# No VERSION here on purpose: the release tag is the only version source, and
+# release.yml derives it from that tag. A VERSION line only goes stale.
+project(Unsleep LANGUAGES C RC)
 
 if(NOT WIN32)
   message(FATAL_ERROR "Unsleep requires Windows.")
@@ -87,9 +89,12 @@ endif()
 # helpers come from libgcc_s_seh-1.dll and libwinpthread-1.dll.
 target_link_options(unsleep PRIVATE -municode -static)
 
+# -Werror turns "keep -Wall -Wextra at zero warnings" (SPEC section 4) into a
+# build failure instead of a line of output nobody reads. The tree is
+# warning-free today, so this costs nothing until a warning appears.
 foreach(target unsleep_core unsleep unsleep_settings_tests unsleep_lifecycle_tests unsleep_display_tests
                  unsleep_duration_tests unsleep_events_tests)
   if(TARGET ${target})
-    target_compile_options(${target} PRIVATE -Wall -Wextra)
+    target_compile_options(${target} PRIVATE -Wall -Wextra -Werror)
   endif()
 endforeach()
