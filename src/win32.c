@@ -14,7 +14,7 @@
  * decides everything; this file only samples, applies and reports.
  *
  * C89 only: block comments, declarations at the top of each block, no
- * stdint.h, no stdbool.h, no long long. See SPEC.md section 7, item 9.
+ * stdint.h, no stdbool.h, no long long. See docs/adr/0005-c89-native-win32-toolchain.md.
  */
 
 #define U_LINE 512  /* narrow trace lines */

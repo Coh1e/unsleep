@@ -14,7 +14,7 @@
  * 2^31 millisecond half-range.
  *
  * C89 only: block comments, declarations at the top of a block, no stdint.h,
- * no stdbool.h, no long long. See SPEC.md section 7, item 9.
+ * no stdbool.h, no long long. See docs/adr/0005-c89-native-win32-toolchain.md.
  */
 
 #include <stddef.h>

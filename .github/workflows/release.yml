@@ -27,7 +27,7 @@ jobs:
           }
           "version=$version" >> $env:GITHUB_OUTPUT
 
-      # The build baseline is MinGW-w64 (SPEC.md section 7, item 6), so the runner
+      # The build baseline is MinGW-w64 (ADR-0005), so the runner
       # gets the same toolchain the README asks for instead of MSVC.
       - uses: msys2/setup-msys2@v2
         with:

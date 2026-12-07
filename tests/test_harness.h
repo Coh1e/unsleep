@@ -4,7 +4,7 @@
 /* Minimal test harness: one counter pair, two check macros and a report.
  *
  * Deliberately no test framework and no variadic macros, so the tests stay C89
- * (SPEC.md section 7, items 9 and 12). Each test file is its own executable and
+ * (ADR-0005). Each test file is its own executable and
  * CTest runs it as one suite.
  */
 

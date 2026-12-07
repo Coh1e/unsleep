@@ -5,7 +5,7 @@
 
 #include "unsleep/strings.h"
 
-/* Text formatting goes through strsafe (SPEC.md section 7, item 11): it always
+/* Text formatting goes through strsafe (ADR-0005): it always
  * terminates the buffer and never writes past it. It is a CRT wrapper, not a
  * Windows API, so the model stays free of OS calls. */
 

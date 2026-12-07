@@ -7,7 +7,8 @@ endif()
 
 # C89. CMake emits -std=c90, which is the current spelling of -std=c89, and
 # C_EXTENSIONS OFF keeps GNU dialect extensions out. Comments are block
-# comments only: GCC 15 rejects // under -std=c90. See SPEC.md section 7, item 9.
+# comments only: GCC 15 rejects // under -std=c90.
+# See docs/adr/0005-c89-native-win32-toolchain.md.
 set(CMAKE_C_STANDARD 90)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
@@ -72,7 +73,7 @@ if(BUILD_TESTING)
     "UNSLEEP_TEST_TMP_DIR=L\"${CMAKE_CURRENT_SOURCE_DIR}/.pi/tmp/core-tests\"")
   add_test(NAME settings COMMAND unsleep_settings_tests)
 
-  # One executable per acceptance domain (SPEC.md section 7, item 12): a failing
+  # One executable per acceptance domain (ADR-0005): a failing
   # CTest case names the domain that broke.
   foreach(suite lifecycle display duration events)
     add_executable(unsleep_${suite}_tests tests/test_${suite}.c tests/test_support.c)
