@@ -30,7 +30,26 @@ Unsleep 请求 Windows 阻止空闲自动休眠，不改变系统电源策略，
 
 ## 开发环境与构建
 
-需要 Windows、CMake ≥ 3.28、MinGW-w64（GCC ≥ 13），并需要 `gcc`、`windres`、`make` 都在 `PATH` 上。
+需要 Windows、CMake ≥ 3.28、MinGW-w64（GCC ≥ 13），以及 `gcc`、`windres`、`make`。
+
+开发机上的 MinGW-w64 由 scoop 安装（`%USERPROFILE%\scoop\apps\gcc\current\bin`、
+`%USERPROFILE%\scoop\shims`），但不在 `PATH` 上：`PATH` 里指向 Git 与 GitHub CLI 的两个条目
+都是不存在的目录。`cmake/mingw-scoop-toolchain.cmake` 从 `%USERPROFILE%` 推出 gcc、windres
+与 make 的实际位置，`mingw-scoop` preset 用它，configure 不读 `PATH`：
+
+```powershell
+cmake --preset mingw-scoop
+cmake --build --preset mingw-scoop
+ctest --preset mingw-scoop
+```
+
+工具本来就在 `PATH` 上的机器用 `mingw` preset，或完全不用 preset：
+
+```powershell
+cmake --preset mingw
+cmake --build --preset mingw
+ctest --preset mingw
+```
 
 ```powershell
 cmake -S . -B build-mingw -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_MAKE_PROGRAM=make
@@ -42,7 +61,7 @@ ctest --test-dir build-mingw --output-on-failure
 
 ## 参与开发
 
-产品行为、边界与验收规则见 [SPEC.md](SPEC.md)。问题、任务及验证记录在 [GitHub Issues](https://github.com/Coh1e/unsleep/issues)；AI 协作规则见 [AGENTS.md](AGENTS.md)。
+产品行为、边界与验收规则见 [SPEC.md](SPEC.md)，术语见 [GLOSSARY.md](GLOSSARY.md)，决策的理由见 [docs/adr/](docs/adr/)。问题、任务及验证记录在 [GitHub Issues](https://github.com/Coh1e/unsleep/issues)；AI 协作规则见 [AGENTS.md](AGENTS.md)。
 
 ## 许可证与资源
 

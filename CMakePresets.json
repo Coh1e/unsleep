@@ -1,0 +1,58 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 28,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "mingw",
+      "displayName": "MinGW-w64 (tools on PATH)",
+      "description": "gcc、windres、make 已经在 PATH 上的机器用这个。",
+      "generator": "MinGW Makefiles",
+      "binaryDir": "${sourceDir}/build-mingw",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_MAKE_PROGRAM": "make"
+      }
+    },
+    {
+      "name": "mingw-scoop",
+      "displayName": "MinGW-w64 (scoop install)",
+      "description": "开发机上的 MinGW-w64 由 scoop 安装，不在 PATH 上。工具链文件从 %USERPROFILE% 推出 gcc、windres 与 make 的实际位置，不读 PATH。",
+      "generator": "MinGW Makefiles",
+      "binaryDir": "${sourceDir}/build-mingw",
+      "toolchainFile": "${sourceDir}/cmake/mingw-scoop-toolchain.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "mingw",
+      "configurePreset": "mingw"
+    },
+    {
+      "name": "mingw-scoop",
+      "configurePreset": "mingw-scoop"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "mingw",
+      "configurePreset": "mingw",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "mingw-scoop",
+      "configurePreset": "mingw-scoop",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}
