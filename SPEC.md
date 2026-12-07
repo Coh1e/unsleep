@@ -162,8 +162,8 @@ macOS 与 Linux 同类应用只作设计参考。
 - Windows 回调只更新状态并记录，不用 `setjmp`/`longjmp` 跨过系统回调边界。
 - 保持 `-Wall -Wextra` 且零警告。`/guard:cf` 与 `/sdl` 在 MinGW 没有等价物，迁移时已失去；
   静态措施不构成所有路径安全或行为正确的证明。
-- 语言与构建基线：C89、原生 Win32、MinGW-w64 与 CMake，`-static` 静态链接，无第三方代码
-  依赖。构建要求见 [README.md](README.md#开发环境与构建)。
+- 语言与构建基线：C89、原生 Win32、MinGW-w64（UCRT 运行时）与 CMake，`-static` 静态链接，
+  无第三方代码依赖。构建要求见 [README.md](README.md#开发环境与构建)。
 
 ## 5. 测试与验收
 

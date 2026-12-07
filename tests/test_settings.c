@@ -237,9 +237,8 @@ static void settings_file_roundtrip(void)
 
     {
         wchar_t path[U_PATH_CAPACITY];
-        CHECK(unsleep_settings_path_for(L"D:/Projects/unsleep/build-native/unsleep.exe", path,
-                                        U_PATH_CAPACITY));
-        CHECK(wide_equal(path, L"D:/Projects/unsleep/build-native/unsleep.settings"));
+        CHECK(unsleep_settings_path_for(L"build/release/unsleep.exe", path, U_PATH_CAPACITY));
+        CHECK(wide_equal(path, L"build/release/unsleep.settings"));
         CHECK(unsleep_settings_path_for(L"unsleep.exe", path, U_PATH_CAPACITY));
         CHECK(wide_equal(path, L"unsleep.settings"));
         CHECK(unsleep_settings_path_for(L"unsleep.exe", path, 5) == 0);

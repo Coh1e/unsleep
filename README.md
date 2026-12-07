@@ -30,29 +30,20 @@ Unsleep 请求 Windows 阻止空闲自动休眠，不改变系统电源策略，
 
 ## 开发环境与构建
 
-需要 Windows、CMake ≥ 3.28、MinGW-w64（GCC ≥ 13），以及 `gcc`、`windres`、`make`。
+需要 Windows、CMake ≥ 3.28、MinGW-w64（UCRT 运行时，GCC ≥ 13），以及 `gcc`、`windres`、`make`。
+本仓库在 WinLibs GCC 16.2.0（scoop 包 `mingw-winlibs`）上构建与验收；UCRT 是发布产物的运行时
+（ADR-0007）。
 
-开发机上的工具都由 scoop 安装，且都不在 `PATH` 上：`git`、`gh`、`cmake`、`make` 是
-`%USERPROFILE%\scoop\shims` 下的 shim，`gcc` 与 `windres` 在
-`%USERPROFILE%\scoop\apps\gcc\current\bin`；`PATH` 里指向 Git 与 GitHub CLI 的两个条目都是
-不存在的目录。用之前把它们加进当前 shell 的 `PATH`：
-
-```powershell
-$env:Path = "$env:USERPROFILE\scoop\shims;$env:USERPROFILE\scoop\apps\gcc\current\bin;$env:Path"
-```
-
-构建与测试只用 CMake 和本文的说明，不另加脚本封装。
-
-`cmake/mingw-scoop-toolchain.cmake` 另外从 `%USERPROFILE%` 推出 gcc、windres 与 make 的实际位置，
-`mingw-scoop` preset 用它，configure 不读 `PATH`——但 `cmake` 本身仍须在 `PATH` 上：
+开发机上的工具由 scoop 安装：`git`、`gh`、`cmake` 是 `%USERPROFILE%\scoop\shims` 下的 shim，
+`gcc`、`windres` 与 `make` 在 `%USERPROFILE%\scoop\apps\mingw-winlibs\current\bin`。当前 shell
+缺少这些目录时加进去：
 
 ```powershell
-cmake --preset mingw-scoop
-cmake --build --preset mingw-scoop
-ctest --preset mingw-scoop
+$env:Path = "$env:USERPROFILE\scoop\shims;$env:USERPROFILE\scoop\apps\mingw-winlibs\current\bin;$env:Path"
 ```
 
-工具本来就在 `PATH` 上的机器用 `mingw` preset，或完全不用 preset：
+构建与测试只用 CMake 和本文的说明，不另加脚本封装。preset 只写工具名，不记录某台机器的
+安装目录；工具进了 `PATH` 之后用 `mingw` preset，或完全不用 preset：
 
 ```powershell
 cmake --preset mingw
