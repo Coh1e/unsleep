@@ -1,7 +1,7 @@
 name: Release
 
-# A v* tag publishes the x64 binary. This repository has no separate CI workflow, so the release
-# job runs the tests itself before it uploads anything.
+# A v* tag publishes the x64 binary. CI already builds and tests every push, but the release job
+# tests the tagged commit again before it uploads anything.
 
 on:
   push:
