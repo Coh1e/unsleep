@@ -15,10 +15,12 @@
 - 只改任务需要的东西，无关改动不进 diff。
 - 语言与工具链的现状见 SPEC.md §4，迁移理由见 ADR-0005；构建只用 CMake，不新增其他构建系统。
 - 核心模型不调用 Windows API；系统适配留在 `src/win32.c`，阈值文件的读写留在 `src/settings.c`。
-- 工具不在 `PATH`：用 `.\scripts\dev-env.cmd <命令>` 跑（`cmake`、`git`、`gh` 都在 scoop 下），
-  见 README 的「开发环境与构建」。辅助脚本用 `.cmd`，本机不执行未签名的 `.ps1`。
+- 工具不在 `PATH`：先把 `%USERPROFILE%\scoop\shims` 与
+  `%USERPROFILE%\scoop\apps\gcc\current\bin` 加进当前 shell 的 `PATH`，见 README 的
+  「开发环境与构建」。
 - 改行为就补或改测试。
 - 常规可回退的工作不必征询；删除数据、发布、暴露凭据之前先问。
+- 构建和测试限CMake加说明，禁止脚本封装。
 
 ## Agent skills
 

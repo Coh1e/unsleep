@@ -1,7 +1,7 @@
 # 实机验收步骤
 
 [SPEC.md](../SPEC.md) §5 的 W1–W4 怎么跑，写在这里：判据在 SPEC，这里只写步骤、命令、证据放哪。
-C1–C5 是自动化边界，不在此列：`.\scripts\dev-env.cmd ctest --preset mingw-scoop`。
+C1–C5 是自动化边界，不在此列：`ctest --preset mingw-scoop`。
 
 报告按 [SPEC.md](../SPEC.md) §1 分四类：静态检查、历史结果、本轮实际运行、未运行。每条记代码版本、
 工具链、环境、命令、退出码与证据位置。核心模型测试不能代替实机通过。
@@ -10,7 +10,8 @@ C1–C5 是自动化边界，不在此列：`.\scripts\dev-env.cmd ctest --prese
 
 - Windows 11 x64 无电池设备覆盖 W1、W2、W4；W3 另需一台有电池的机器。
 - 一个**提升权限**的终端：`powercfg /requests` 没有管理员会直接拒绝。
-- 构建：`.\scripts\dev-env.cmd cmake --preset mingw-scoop`，产物 `build-mingw\unsleep.exe`。
+- 构建：`cmake --preset mingw-scoop`（先把 scoop 的两个目录加进 `PATH`，见 README 的
+  「开发环境与构建」），产物 `build-mingw\unsleep.exe`。
 - 证据落进对应的 GitHub issue：截图直接拖进评论，命令输出用代码块贴。
 
 ## W1 托盘
