@@ -3,8 +3,8 @@
 [SPEC.md](../SPEC.md) §5 的 W1–W4 怎么跑，写在这里：判据在 SPEC，这里只写步骤、命令、证据放哪。
 C1–C5 是自动化边界，不在此列：`ctest --preset mingw`。
 
-报告按 [SPEC.md](../SPEC.md) §1 分四类：静态检查、历史结果、本轮实际运行、未运行。每条记代码版本、
-工具链、环境、命令、退出码与证据位置。核心模型测试不能代替实机通过。
+报告按 [AGENTS.md](../AGENTS.md) 工作规则分四类：静态检查、历史结果、本轮实际运行、未运行。每条记
+代码版本、工具链、环境、命令、退出码与证据位置。核心模型测试不能代替实机通过。
 
 ## 前置条件
 
@@ -61,7 +61,7 @@ while ($true) { (Get-Date -Format o); powercfg /requests; Start-Sleep -Seconds 2
 4. 取消常亮：DISPLAY 项消失，SYSTEM 项保留。
 5. 锁屏（Win+L）停留十秒后解锁：锁屏期间 DISPLAY 项应消失、SYSTEM 项保留；解锁后本次仍在运行且
    勾过常亮时，DISPLAY 项恢复。
-6. 手动睡眠后唤醒：会话应为停止（冷杯、菜单显示停止），`powercfg /requests` 里没有 `unsleep.exe`。
+6. 手动睡眠后唤醒：防休眠应为停止（冷杯、菜单显示停止），`powercfg /requests` 里没有 `unsleep.exe`。
 7. 合盖：按系统设置睡眠即可，不验证阻止合盖。
 8. 退出程序：`powercfg /requests` 里没有 `unsleep.exe`。
 

@@ -7,11 +7,11 @@ if(NOT WIN32)
   message(FATAL_ERROR "Unsleep requires Windows.")
 endif()
 
-# C89. CMake emits -std=c90, which is the current spelling of -std=c89, and
-# C_EXTENSIONS OFF keeps GNU dialect extensions out. Comments are block
-# comments only: GCC 15 rejects // under -std=c90.
-# See docs/adr/0005-c89-native-win32-toolchain.md.
-set(CMAKE_C_STANDARD 90)
+# C17 in ISO mode: -std=c17 without GNU dialect extensions. The style stays
+# conservative (block comments only, declarations at the top of a block), and
+# the few C99 features in use are listed in ADR-0008.
+# See docs/adr/0008-c17-conservative-subset.md.
+set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
@@ -89,12 +89,37 @@ endif()
 # helpers come from libgcc_s_seh-1.dll and libwinpthread-1.dll.
 target_link_options(unsleep PRIVATE -municode -static)
 
-# -Werror turns "keep -Wall -Wextra at zero warnings" (SPEC section 4) into a
-# build failure instead of a line of output nobody reads. The tree is
-# warning-free today, so this costs nothing until a warning appears.
+# The checks ADR-0008 promises. -Werror turns zero warnings into a build
+# failure; -pedantic-errors rejects GNU dialect extensions while still
+# accepting the allowlisted C99 features; -Wdeclaration-after-statement keeps
+# the "declarations before statements" style mechanical. Every flag below was
+# already at zero warnings when it was added.
+#
+# -fanalyzer is a separate configuration on purpose: it is slow and its
+# diagnostics move with the GCC version, so it must not gate the default build.
+option(UNSLEEP_ANALYZE "Run gcc's static analyzer over every target" OFF)
+
+set(UNSLEEP_WARNINGS
+  -Wall
+  -Wextra
+  -Werror
+  -pedantic-errors
+  -Wdeclaration-after-statement
+  -Wshadow
+  -Wcast-qual
+  -Wstrict-prototypes
+  -Wmissing-prototypes
+  -Wold-style-definition
+  -Wundef
+  -Wformat=2
+)
+
 foreach(target unsleep_core unsleep unsleep_settings_tests unsleep_lifecycle_tests unsleep_display_tests
                  unsleep_duration_tests unsleep_events_tests)
   if(TARGET ${target})
-    target_compile_options(${target} PRIVATE -Wall -Wextra -Werror)
+    target_compile_options(${target} PRIVATE ${UNSLEEP_WARNINGS})
+    if(UNSLEEP_ANALYZE)
+      target_compile_options(${target} PRIVATE -fanalyzer)
+    endif()
   endif()
 endforeach()

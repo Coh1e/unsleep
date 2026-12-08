@@ -2,7 +2,7 @@
 
 一个极简的 Windows 托盘防休眠工具。下载、编译或备份时，让电脑保持唤醒；需要时也可以保持屏幕常亮。没有主窗口，日常操作都在托盘菜单里完成。
 
-使用 C89 与原生 Win32 开发，MinGW-w64 构建；无第三方运行库依赖，无需管理员权限。
+使用 C17 与原生 Win32 开发，代码保持保守的 C 子集（见 [ADR-0008](docs/adr/0008-c17-conservative-subset.md)）；MinGW-w64 构建；无第三方运行库依赖，无需管理员权限。
 
 ## 使用
 
@@ -58,6 +58,16 @@ ctest --test-dir build-mingw --output-on-failure
 ```
 
 产物为 `build-mingw/unsleep.exe`，静态链接，只导入系统 DLL。测试按验收域分成 5 个可执行文件，每个是 CTest 的一个用例；测试临时数据位于 `.pi/tmp/core-tests/`。
+
+默认构建带上 [ADR-0008](docs/adr/0008-c17-conservative-subset.md) 的检查：`-std=c17`、`-pedantic-errors`、
+`-Werror`、`-Wdeclaration-after-statement` 与一组额外警告。静态分析是单独一步，不进默认构建：
+
+```powershell
+cmake -S . -B build-analyze -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_MAKE_PROGRAM=make -DUNSLEEP_ANALYZE=ON
+cmake --build build-analyze
+```
+
+CI 在每次 push 与 pull request 上跑配置、构建、测试，并单独跑一次静态分析。
 
 启动后没有托盘图标、双击 exe 没反应，或要在受限目录里运行产物：先看
 [docs/troubleshooting.md](docs/troubleshooting.md)。

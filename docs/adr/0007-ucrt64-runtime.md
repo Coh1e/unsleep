@@ -13,5 +13,5 @@
 - 发布与验收以 CI 的 UCRT64 产物为准。本地构建工具链也应为 UCRT64；否则本地产物与发布产物的
   运行时不一致，只能用于快速迭代，不能作为验收证据。
 
-取代 ADR-0005 中"运行时用 msvcrt"与"不引入 UCRT"两条；C89、原生 Win32、MinGW-w64、CMake 与
-静态链接的其余结论不变。
+取代 ADR-0005 中"运行时用 msvcrt"与"不引入 UCRT"两条；原生 Win32、MinGW-w64、CMake 与
+静态链接的其余结论不变。其中 C89 一条已由 [ADR-0008](0008-c17-conservative-subset.md) 取代。

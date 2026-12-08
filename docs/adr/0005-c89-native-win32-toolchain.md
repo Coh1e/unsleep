@@ -1,5 +1,8 @@
 # 技术栈：C89、原生 Win32、MinGW-w64
 
+> 语言标准与 C++ 两节已由 [ADR-0008](0008-c17-conservative-subset.md) 取代；原生 Win32、MinGW-w64、
+> CMake、静态链接与 UCRT 运行时的结论仍然有效。
+
 2026-12 把实现从 MSVC + C++ 迁到 C89 + 原生 Win32 + MinGW-w64（GCC 15.2.0），构建只用 CMake，
 运行时用 msvcrt 并静态链接。三条理由：只维护一套工具链，不再有两套分支；C89 的语言面小，
 代码里没有 `stdint.h`、`stdbool.h`、`long long`、变长数组、指定初始化器，交给 agent 或新人都没有

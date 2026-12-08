@@ -20,6 +20,7 @@
 /evidence/
 /publish/
 /.deps/
+/build-mingw/
 .env
 .env.*
 !.env.example
