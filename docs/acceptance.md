@@ -32,6 +32,16 @@ C1–C5 是自动化边界，不在此列：`ctest --preset mingw`。
    任务管理器里没有残留的 `unsleep.exe`。取证：`icacls <exe>` 的 Mandatory Label；步骤见
    [troubleshooting.md](troubleshooting.md)。提示框与退出必须在**未降级的 Medium 终端**里观察：
    Low 进程自己看不到 Medium 的提示框，从 Low 终端启动的进程继承 Low 令牌，观察不到退出。
+   工作区是 Medium 时复制不会带 Low 标签，先自己造样本：
+
+   ```powershell
+   $d = "$env:TEMP\unsleep-lowprobe"; New-Item -ItemType Directory -Force $d | Out-Null
+   Copy-Item .\build-mingw\unsleep.exe $d\
+   icacls "$d\unsleep.exe" /setintegritylevel Low
+   icacls "$d\unsleep.exe" | Select-String 'Mandatory Label'   # 应显示 Low (NW)
+   ```
+
+   然后从资源管理器启动 `$d\unsleep.exe`（不要从终端启动），观察提示框与任务管理器。
 
 每步截图；第 3、4 步的图标状态截到任务栏局部即可。
 
