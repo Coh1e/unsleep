@@ -109,7 +109,6 @@ typedef struct app {
     /* Whether the subscription really returned a handle. Passed to
      * compose_tooltip() so the tray states the limitation while running. */
     int suspend_subscribed;
-    int failed;
     wchar_t last_tooltip[U_TEXT];
     char last_icon_line[U_LINE];
     char last_state_line[U_LINE];
@@ -697,7 +696,7 @@ static int app_run(app *self)
         DispatchMessageW(&message);
     }
     if (result < 0) log_a("fatal: GetMessage failed");
-    return (self->failed || result < 0) ? 1 : 0;
+    return result < 0 ? 1 : 0;
 }
 
 static LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
