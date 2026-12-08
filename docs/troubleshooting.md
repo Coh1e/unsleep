@@ -41,3 +41,46 @@ DSH 的 Windows 沙箱为了让降为 Low 的子进程能写工作区，会在�
 
 程序只通过 `OutputDebugStringW` 输出诊断（`tray icon add failed`、`fatal: ...`）。用 DebugView
 之类的 DBWIN 监听器捕获；`NIM_ADD` 失败时的提示框是唯一面向用户的反馈。
+
+## git 提交被拒（写 `.git/index.lock` 报 Access is denied）
+
+症状：`git add` 或 `git commit` 报
+`fatal: Unable to create '.../.git/index.lock': Permission denied`。仓库没坏，是 `.git`
+**目录本身**没拿到工作区授权。
+
+### 怎么认
+
+```powershell
+whoami /groups | Select-String 'S-1-16'      # 当前 shell 的完整性级别
+icacls .git | Select-String 'Mandatory Label'
+icacls .pi  | Select-String 'Mandatory Label'   # 一个已知可写的目录做对照
+```
+
+判据：`.git` 没有 `Mandatory Label` 这一行、而 `.pi` 有；同时 `.git` 上没有你本人的完全控制项
+（根目录有 `<你>:(F)` 之类，`.git` 只有继承来的 `Authenticated Users:(M)`，而 `Modify`
+不含改标签所需的写所有者权限）。两条都中，就是供给没覆盖到这个子目录。
+
+### 怎么办
+
+1. **把会话切到完全权限**（`danger-full-access` / 中文界面「完全权限」）。这是实测有效的路径：
+   切过去之后工作区被重新供给，根目录与 `.git` 都变成 Medium 完整性，并在根上留下可继承的完全
+   控制项，`.git` 的子项一并继承，git 恢复正常。
+2. 不切权限时，用 `diagnose-windows-sandbox-acl` 的脚本补 `.git`（把 `<仓库>` 换成本工作区的绝对路径）：
+
+   ```powershell
+   & "$env:USERPROFILE\.dsh\skills\diagnose-windows-sandbox-acl\scripts\dsh-acl-recovery.ps1" `
+     -Path '<仓库>\.git' -AllowRoot '<仓库>'
+   ```
+
+   它补的是 ACL，**不补完整性标签**。标签要另外设，注意 PowerShell 里 `(OI)(CI)` 必须加引号，
+   否则会被当成表达式解析并报 `CommandNotFoundException`：
+
+   ```powershell
+   icacls .git /setintegritylevel '(OI)(CI)Low'
+   icacls .git /setintegritylevel '(OI)(CI)Low' /T
+   ```
+
+3. 子树里**已有**的文件要各自具备写所有者权限才能改标签；只设了目录时，`HEAD`、`config`、`refs/`
+   这些老文件可能改不动（报 `Access is denied`）。改不动就回到第 1 条，让供给整体重刷。
+
+不要为了绕过而手工拼 ACL：后续供给会覆盖，也会让下一次排查更难判断。
