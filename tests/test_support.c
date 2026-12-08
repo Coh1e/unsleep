@@ -146,3 +146,23 @@ int u_status_contains(const unsleep_model *model, const wchar_t *needle)
     u_status_text(model, text);
     return u_has(text, needle);
 }
+
+void u_observe_battery(u_driver *driver, unsleep_battery_sample sample)
+{
+    unsleep_model_observe(&driver->model, &sample);
+}
+
+int u_collect_notifications(u_driver *driver)
+{
+    wchar_t texts[UNSLEEP_NOTIFICATION_COUNT][UNSLEEP_NOTIFICATION_CAPACITY];
+    int taken;
+    int i;
+
+    taken = unsleep_model_take_notifications(&driver->model, texts, UNSLEEP_NOTIFICATION_COUNT);
+    for (i = 0; i < taken; i++) {
+        if (driver->notification_count >= U_DRIVER_NOTIFICATIONS) break;
+        wcscpy(driver->notifications[driver->notification_count], texts[i]);
+        driver->notification_count++;
+    }
+    return taken;
+}

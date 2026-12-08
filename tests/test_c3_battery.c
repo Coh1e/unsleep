@@ -3,97 +3,10 @@
 
 #include <wchar.h>
 
-/* Lifecycle suite: defaults, battery gates at start and while running, unknown
- * data, request feedback, late callbacks and idempotency, the threshold matrix
- * and its fallback. The driver fixture plays the adapter and owns the
- * controllable clock. */
-
-static void defaults_and_lifecycle(void)
-{
-    u_driver driver;
-    unsleep_battery_sample sample;
-    unsleep_action actions[UNSLEEP_ACTION_QUEUE_CAPACITY];
-    unsleep_action stop_actions[UNSLEEP_ACTION_QUEUE_CAPACITY];
-    wchar_t text[UNSLEEP_STATUS_CAPACITY];
-    int count;
-    int stop_count;
-    int toggle_off;
-    int toggle_on;
-
-    u_driver_init(&driver, 20);
-    sample = u_no_battery();
-    unsleep_model_observe(&driver.model, &sample);
-    CHECK_MSG(!unsleep_model_running(&driver.model), "Initial state is stopped");
-    u_status_text(&driver.model, text);
-    CHECK_MSG(wcscmp(text, L"已停止") == 0, "Initial status text");
-
-    CHECK_MSG(unsleep_model_start(&driver.model), "Start succeeds with clear power data");
-    CHECK_MSG(unsleep_model_running(&driver.model), "Start enters running state");
-    CHECK_MSG(!unsleep_model_request_confirmed(&driver.model),
-              "Request is not reported as confirmed before the system result");
-    CHECK_MSG(u_status_contains(&driver.model, L"正在请求"), "Pending request is shown honestly");
-    count = unsleep_model_take_actions(&driver.model, actions,
-                                       UNSLEEP_ACTION_QUEUE_CAPACITY);
-    CHECK_MSG(count == 1 && actions[0] == UNSLEEP_ACTION_APPLY_SYSTEM,
-              "Start queues one system request");
-    u_driver_drain(&driver);
-    CHECK_MSG(u_notification_count(&driver) == 0, "Normal start is silent");
-    /* The adapter reports the result of the request it just took. */
-    unsleep_model_on_request_result(&driver.model, 1, 0);
-    u_driver_drain(&driver);
-    CHECK_MSG(unsleep_model_request_confirmed(&driver.model), "System accepted the request");
-    CHECK_MSG(u_status_contains(&driver.model, L"运行中"), "Running state shown");
-    CHECK_MSG(u_status_contains(&driver.model, L"允许息屏"),
-              "Default session allows the display to sleep");
-    CHECK_MSG(u_status_contains(&driver.model, L"不限时"), "Default session has no time limit");
-
-    unsleep_model_stop(&driver.model, UNSLEEP_STOP_MANUAL);
-    stop_count = unsleep_model_take_actions(&driver.model, stop_actions,
-                                            UNSLEEP_ACTION_QUEUE_CAPACITY);
-    CHECK_MSG(!unsleep_model_running(&driver.model), "Manual stop leaves the app stopped");
-    CHECK_MSG(stop_count == 1 && stop_actions[0] == UNSLEEP_ACTION_RELEASE,
-              "Stop queues one release");
-    unsleep_model_on_release_result(&driver.model, 1);
-    CHECK_MSG(!unsleep_model_release_unconfirmed(&driver.model),
-              "Successful release is confirmed");
-    CHECK_MSG(unsleep_model_stop_reason(&driver.model) == UNSLEEP_STOP_MANUAL,
-              "Manual stop reason recorded");
-    CHECK_MSG(u_status_contains(&driver.model, L"手动"), "Manual stop reason displayed");
-    u_driver_drain(&driver);
-    CHECK_MSG(u_notification_count(&driver) == 0, "Normal stop is silent");
-
-    unsleep_model_stop(&driver.model, UNSLEEP_STOP_MANUAL);
-    CHECK_MSG(unsleep_model_take_actions(&driver.model, actions,
-                                         UNSLEEP_ACTION_QUEUE_CAPACITY) == 0,
-              "Repeated stop is idempotent");
-    u_driver_drain(&driver);
-    CHECK_MSG(u_notification_count(&driver) == 0, "Repeated stop does not notify");
-
-    CHECK_MSG(unsleep_model_start(&driver.model), "Restart after stop succeeds");
-    CHECK_MSG(!unsleep_model_request_confirmed(&driver.model),
-              "Restart requires a fresh confirmation");
-    count = unsleep_model_take_actions(&driver.model, actions,
-                                       UNSLEEP_ACTION_QUEUE_CAPACITY);
-    CHECK_MSG(count == 1 && actions[0] == UNSLEEP_ACTION_APPLY_SYSTEM,
-              "Restart queues one system request");
-    unsleep_model_on_request_result(&driver.model, 1, 0);
-    CHECK_MSG(unsleep_model_request_confirmed(&driver.model), "Restart confirmed");
-
-    CHECK_MSG(unsleep_model_start(&driver.model), "Repeated start keeps the running session");
-    CHECK_MSG(unsleep_model_take_actions(&driver.model, actions,
-                                         UNSLEEP_ACTION_QUEUE_CAPACITY) == 0,
-              "Repeated start does not duplicate the request");
-
-    toggle_off = unsleep_model_toggle(&driver.model);
-    CHECK_MSG(!toggle_off && !unsleep_model_running(&driver.model),
-              "Toggle stops a running session");
-    CHECK_MSG(unsleep_model_stop_reason(&driver.model) == UNSLEEP_STOP_MANUAL,
-              "Toggle stop is manual");
-    toggle_on = unsleep_model_toggle(&driver.model);
-    CHECK_MSG(toggle_on && unsleep_model_running(&driver.model),
-              "Toggle starts a stopped session");
-}
-
+/* C3 battery: the gate at start and while running, unknown data, and the threshold matrix.
+ *
+ * One executable per acceptance row: a failing case names the row it belongs to.
+ */
 static void battery_gate_at_start(void)
 {
     {
@@ -370,96 +283,6 @@ static void unknown_during_run(void)
               "Repeated unknown events do not restart");
 }
 
-static void request_feedback(void)
-{
-    u_driver driver;
-    unsleep_battery_sample sample;
-    unsleep_action actions[UNSLEEP_ACTION_QUEUE_CAPACITY];
-
-    u_driver_init(&driver, 20);
-    driver.apply_ok = 0;
-    sample = u_no_battery();
-    unsleep_model_observe(&driver.model, &sample);
-    CHECK_MSG(unsleep_model_start(&driver.model), "Start is requested");
-    u_driver_drain(&driver);
-    CHECK_MSG(!unsleep_model_running(&driver.model),
-              "Failed system request stops the session");
-    CHECK_MSG(!unsleep_model_request_confirmed(&driver.model),
-              "Failed request is never reported as confirmed");
-    CHECK_MSG(unsleep_model_stop_reason(&driver.model) == UNSLEEP_STOP_REQUEST_FAILED,
-              "Request failure reason recorded");
-    CHECK_MSG(driver.releases == 1, "Failed request is reverted");
-    CHECK_MSG(u_notification_count(&driver) == 1 &&
-                  u_contains(&driver, L"系统请求失败"),
-              "Request failure notifies once");
-    CHECK_MSG(u_status_contains(&driver.model, L"系统请求失败"),
-              "Request failure displayed");
-
-    unsleep_model_on_request_result(&driver.model, 0, 5);
-    u_driver_drain(&driver);
-    CHECK_MSG(u_notification_count(&driver) == 1,
-              "Repeated failure callbacks do not notify");
-    CHECK_MSG(unsleep_model_take_actions(&driver.model, actions,
-                                         UNSLEEP_ACTION_QUEUE_CAPACITY) == 0,
-              "Repeated failure callbacks do not queue work");
-
-    driver.apply_ok = 1;
-    CHECK_MSG(unsleep_model_start(&driver.model), "Start after failure is allowed");
-    u_driver_drain(&driver);
-    CHECK_MSG(unsleep_model_request_confirmed(&driver.model),
-              "Start after failure confirmed");
-
-    driver.release_ok = 0;
-    unsleep_model_stop(&driver.model, UNSLEEP_STOP_SLEEP);
-    u_driver_drain(&driver);
-    CHECK_MSG(unsleep_model_release_unconfirmed(&driver.model),
-              "Failed release is reported as unconfirmed");
-    CHECK_MSG(u_status_contains(&driver.model, L"释放未确认"),
-              "Unconfirmed release displayed");
-    CHECK_MSG(u_status_contains(&driver.model, L"系统睡眠"),
-              "Sleep stop reason displayed");
-}
-
-static void late_callbacks_and_idempotency(void)
-{
-    u_driver driver;
-    unsleep_battery_sample sample;
-    unsleep_action actions[UNSLEEP_ACTION_QUEUE_CAPACITY];
-    int count;
-
-    u_driver_init(&driver, 20);
-    sample = u_no_battery();
-    unsleep_model_observe(&driver.model, &sample);
-    CHECK_MSG(unsleep_model_start(&driver.model), "Start before late result");
-    unsleep_model_stop(&driver.model, UNSLEEP_STOP_MANUAL);
-    count = unsleep_model_take_actions(&driver.model, actions,
-                                       UNSLEEP_ACTION_QUEUE_CAPACITY);
-    CHECK_MSG(count == 1 && actions[0] == UNSLEEP_ACTION_RELEASE,
-              "Stop before result queues release");
-    unsleep_model_on_request_result(&driver.model, 1, 0);
-    count = unsleep_model_take_actions(&driver.model, actions,
-                                       UNSLEEP_ACTION_QUEUE_CAPACITY);
-    CHECK_MSG(count == 1 && actions[0] == UNSLEEP_ACTION_RELEASE,
-              "Late success after stop queues another release");
-    CHECK_MSG(!unsleep_model_running(&driver.model),
-              "Late success does not revive the session");
-    unsleep_model_on_release_result(&driver.model, 1);
-    unsleep_model_on_release_result(&driver.model, 1);
-    CHECK_MSG(unsleep_model_take_actions(&driver.model, actions,
-                                         UNSLEEP_ACTION_QUEUE_CAPACITY) == 0,
-              "Repeated release results queue nothing");
-    CHECK_MSG(!unsleep_model_release_unconfirmed(&driver.model),
-              "Repeated successful releases stay confirmed");
-
-    sample = u_no_battery();
-    unsleep_model_observe(&driver.model, &sample);
-    CHECK_MSG(unsleep_model_take_actions(&driver.model, actions,
-                                         UNSLEEP_ACTION_QUEUE_CAPACITY) == 0,
-              "Observation while stopped queues nothing");
-    CHECK_MSG(!unsleep_model_running(&driver.model),
-              "Observation while stopped never starts");
-}
-
 static void unknown_presence_on_ac_while_running(void)
 {
     u_driver driver;
@@ -485,58 +308,6 @@ static void unknown_presence_on_ac_while_running(void)
               "Unknown presence on AC does not release the request");
     CHECK_MSG(u_notification_count(&driver) == 0,
               "Unknown presence on AC does not notify");
-}
-
-static void manual_start_after_stopped_data_change(void)
-{
-    u_driver driver;
-    unsleep_battery_sample sample;
-    unsleep_action actions[UNSLEEP_ACTION_QUEUE_CAPACITY];
-
-    u_driver_init(&driver, 20);
-    sample = u_battery(UNSLEEP_AC_PLUGGED, 1, 80);
-    unsleep_model_observe(&driver.model, &sample);
-    CHECK_MSG(unsleep_model_start(&driver.model), "Initial start on AC");
-    u_driver_drain(&driver);
-    CHECK_MSG(unsleep_model_request_confirmed(&driver.model), "Initial start confirmed");
-    CHECK_MSG(driver.applies == 1, "Initial start applied once");
-
-    unsleep_model_stop(&driver.model, UNSLEEP_STOP_MANUAL);
-    u_driver_drain(&driver);
-    CHECK_MSG(!unsleep_model_running(&driver.model),
-              "Stopped before changing battery data");
-    CHECK_MSG(driver.releases == 1, "Manual stop released the request");
-
-    /* The periodic sample changes while stopped. The next manual start must
-     * be gated by that latest data rather than a stale pre-stop sample. */
-    sample = u_battery(UNSLEEP_AC_UNPLUGGED, 1, 5);
-    unsleep_model_observe(&driver.model, &sample);
-    CHECK_MSG(!unsleep_model_start(&driver.model),
-              "Stopped-state low battery refuses the next manual start");
-    CHECK_MSG(unsleep_model_stop_reason(&driver.model) == UNSLEEP_STOP_LOW_BATTERY,
-              "Refusal uses the latest low battery sample");
-    CHECK_MSG(driver.applies == 1, "Refused manual start applies nothing");
-    CHECK_MSG(unsleep_model_take_actions(&driver.model, actions,
-                                         UNSLEEP_ACTION_QUEUE_CAPACITY) == 0,
-              "Refused manual start queues no request");
-
-    sample = u_unknown_battery();
-    unsleep_model_observe(&driver.model, &sample);
-    CHECK_MSG(!unsleep_model_start(&driver.model),
-              "Stopped-state unknown battery refuses the next manual start");
-    CHECK_MSG(unsleep_model_stop_reason(&driver.model) == UNSLEEP_STOP_BATTERY_UNKNOWN,
-              "Refusal uses the latest unknown sample");
-    CHECK_MSG(driver.applies == 1, "Unknown refusal applies nothing");
-
-    /* Plugging in after the stopped-state change allows a manual start again. */
-    sample = u_battery(UNSLEEP_AC_PLUGGED, 1, 5);
-    unsleep_model_observe(&driver.model, &sample);
-    CHECK_MSG(unsleep_model_start(&driver.model),
-              "Manual start after plugging in succeeds");
-    u_driver_drain(&driver);
-    CHECK_MSG(driver.applies == 2, "Manual restart applies the request again");
-    CHECK_MSG(unsleep_model_request_confirmed(&driver.model),
-              "Manual restart confirmed");
 }
 
 static void threshold_matrix(void)
@@ -840,16 +611,12 @@ static void invalid_threshold_falls_back(void)
 
 int main(void)
 {
-    defaults_and_lifecycle();
     battery_gate_at_start();
     battery_gate_while_running();
     unknown_during_run();
-    request_feedback();
-    late_callbacks_and_idempotency();
     unknown_presence_on_ac_while_running();
-    manual_start_after_stopped_data_change();
     threshold_matrix();
     threshold_change_behavior();
     invalid_threshold_falls_back();
-    return u_report("lifecycle");
+    return u_report("c3_battery");
 }

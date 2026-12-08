@@ -1073,5 +1073,5 @@ int main(void)
     stop_at_deadline_keeps_the_expiry_reason();
     unlimited_stop_does_not_read_the_clock();
     restart_after_every_stop_reason();
-    return u_report("duration");
+    return u_report("c2_timing");
 }

@@ -74,7 +74,7 @@ cmake --build build-mingw
 ctest --test-dir build-mingw --output-on-failure
 ```
 
-产物为 `build-mingw/unsleep.exe`，静态链接，只导入系统 DLL。测试是 5 个可执行文件，每个 CTest 一个用例；它们与验收矩阵的对应关系见 [SPEC.md §5](SPEC.md#5-测试与验收)。测试临时数据写在构建目录下的 `core-tests/`。
+产物为 `build-mingw/unsleep.exe`，静态链接，只导入系统 DLL。测试是 6 个可执行文件，每个 CTest 一个用例，按验收编号命名（`c1_lifecycle` 到 `c5_failure`，加 `settings`）；对应关系见 [SPEC.md §5](SPEC.md#5-测试与验收)。测试临时数据写在构建目录下的 `core-tests/`。
 
 默认构建带上 [ADR-0008](docs/adr/0008-c17-conservative-subset.md) 的检查：`-std=c17`、`-pedantic-errors`、
 `-Werror`、`-Wdeclaration-after-statement` 与一组额外警告。静态分析是单独一步，不进默认构建：

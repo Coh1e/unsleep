@@ -75,9 +75,9 @@ if(BUILD_TESTING)
     "UNSLEEP_TEST_TMP_DIR=L\"${CMAKE_CURRENT_BINARY_DIR}/core-tests\"")
   add_test(NAME settings COMMAND unsleep_settings_tests)
 
-  # One executable per suite: a failing CTest case names the file that broke.
-  # The mapping to the acceptance matrix rows is in SPEC.md §5.
-  foreach(suite lifecycle display duration events)
+  # One executable per acceptance row: a failing CTest case names the row that
+  # broke. The mapping is in SPEC.md §5.
+  foreach(suite c1_lifecycle c2_timing c3_battery c4_lock_sleep c5_failure)
     add_executable(unsleep_${suite}_tests tests/test_${suite}.c tests/test_support.c)
     target_link_libraries(unsleep_${suite}_tests PRIVATE unsleep_core)
     add_test(NAME ${suite} COMMAND unsleep_${suite}_tests)

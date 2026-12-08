@@ -58,4 +58,10 @@ int u_status_contains(const unsleep_model *model, const wchar_t *needle);
 /* Copies the tooltip text; the buffer must hold UNSLEEP_STATUS_CAPACITY. */
 void u_status_text(const unsleep_model *model, wchar_t *out);
 
+/* Records a battery sample without draining the action queue. */
+void u_observe_battery(u_driver *driver, unsleep_battery_sample sample);
+/* Moves queued notifications into the driver without executing actions:
+ * draining would hide a queued action from a following take_actions() check. */
+int u_collect_notifications(u_driver *driver);
+
 #endif /* UNSLEEP_TEST_SUPPORT_H */

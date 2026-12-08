@@ -1,14 +1,13 @@
 #include "test_harness.h"
 #include "test_support.h"
 
-/* Event-interlacing suite: sleep and resume, lock with expiry and battery, and
- * failures with late results.
- *
- * The Interleave fixture is a static helper: it starts a confirmed session
- * (optionally with the display request) so each block reads the same way.
- */
+#include <wchar.h>
 
-/* --- fixtures ------------------------------------------------------------ */
+/* C4 lock and sleep: the display request across lock and unlock, sleep and resume.
+ *
+ * One executable per acceptance row: a failing case names the row it belongs to.
+ */
+/* --- interleaving fixture ------------------------------------------------- */
 
 typedef struct interleave {
     u_driver driver;
@@ -53,6 +52,150 @@ static int all_full_release(const unsleep_action *actions, int count)
         if (actions[i] != UNSLEEP_ACTION_RELEASE) return 0;
     }
     return 1;
+}
+
+static void display_lock_and_unlock(void)
+{
+    u_driver driver;
+    unsleep_action actions[UNSLEEP_ACTION_QUEUE_CAPACITY];
+    int action_count;
+    int releases_before_lock;
+
+    u_driver_init(&driver, 20);
+    u_observe_battery(&driver, u_no_battery());
+    unsleep_model_observe_session(&driver.model, UNSLEEP_SESSION_UNLOCKED);
+    CHECK_MSG(unsleep_model_start(&driver.model), "Start before lock checks");
+    u_driver_drain(&driver);
+    CHECK_MSG(unsleep_model_toggle_display(&driver.model) == UNSLEEP_DISPLAY_ENABLED,
+              "Enable display before locking");
+    u_driver_drain(&driver);
+    CHECK_MSG(unsleep_model_display_confirmed(&driver.model), "Display request confirmed before locking");
+
+    releases_before_lock = driver.releases;
+    unsleep_model_observe_session(&driver.model, UNSLEEP_SESSION_LOCKED);
+    CHECK_MSG(unsleep_model_session_state(&driver.model) == UNSLEEP_SESSION_LOCKED,
+              "Lock state getter reports locked");
+    CHECK_MSG(unsleep_model_running(&driver.model), "Lock does not stop the keep-awake session");
+    CHECK_MSG(unsleep_model_request_confirmed(&driver.model), "Lock keeps the system request confirmed");
+    CHECK_MSG(unsleep_model_display_selected(&driver.model), "Lock keeps this session's display selection");
+    CHECK_MSG(!unsleep_model_display_confirmed(&driver.model), "Lock withdraws the confirmed display request");
+    CHECK_MSG(u_status_contains(&driver.model, L"锁屏期间已释放屏幕请求"),
+              "Lock status reports the display release");
+    action_count = unsleep_model_take_actions(&driver.model, actions, UNSLEEP_ACTION_QUEUE_CAPACITY);
+    CHECK_MSG(action_count == 1 && actions[0] == UNSLEEP_ACTION_RELEASE_DISPLAY,
+              "Lock releases only the display request");
+    CHECK_MSG(driver.releases == releases_before_lock,
+              "Lock queues no full release before the adapter result");
+    unsleep_model_observe_session(&driver.model, UNSLEEP_SESSION_LOCKED);
+    action_count = unsleep_model_take_actions(&driver.model, actions, UNSLEEP_ACTION_QUEUE_CAPACITY);
+    CHECK_MSG(action_count == 0, "Repeated lock events queue nothing");
+    unsleep_model_on_display_release_result(&driver.model, 1, 0);
+    CHECK_MSG(!unsleep_model_display_release_unconfirmed(&driver.model), "Lock display release is confirmed");
+
+    unsleep_model_observe_session(&driver.model, UNSLEEP_SESSION_UNLOCKED);
+    action_count = unsleep_model_take_actions(&driver.model, actions, UNSLEEP_ACTION_QUEUE_CAPACITY);
+    CHECK_MSG(action_count == 1 && actions[0] == UNSLEEP_ACTION_APPLY_DISPLAY,
+              "Unlock restores the display request when still selected");
+    unsleep_model_observe_session(&driver.model, UNSLEEP_SESSION_UNLOCKED);
+    action_count = unsleep_model_take_actions(&driver.model, actions, UNSLEEP_ACTION_QUEUE_CAPACITY);
+    CHECK_MSG(action_count == 0, "Repeated unlock events do not duplicate the request");
+    unsleep_model_on_display_result(&driver.model, 1, 0);
+    CHECK_MSG(unsleep_model_display_confirmed(&driver.model), "Restored display request is confirmed");
+    CHECK_MSG(unsleep_model_running(&driver.model) && unsleep_model_request_confirmed(&driver.model),
+              "Unlock keeps the system session");
+
+    /* A lock that arrives while the display request is still in flight must
+     * not leave the display held after the late success. */
+    CHECK_MSG(unsleep_model_toggle_display(&driver.model) == UNSLEEP_DISPLAY_DISABLED,
+              "Disable before the pending-lock case");
+    u_driver_drain(&driver);
+    CHECK_MSG(unsleep_model_toggle_display(&driver.model) == UNSLEEP_DISPLAY_ENABLED,
+              "Request display again");
+    action_count = unsleep_model_take_actions(&driver.model, actions, UNSLEEP_ACTION_QUEUE_CAPACITY);
+    CHECK_MSG(action_count == 1 && actions[0] == UNSLEEP_ACTION_APPLY_DISPLAY,
+              "Display request is pending");
+    unsleep_model_observe_session(&driver.model, UNSLEEP_SESSION_LOCKED);
+    action_count = unsleep_model_take_actions(&driver.model, actions, UNSLEEP_ACTION_QUEUE_CAPACITY);
+    CHECK_MSG(action_count == 0, "Lock while pending queues no second request");
+    unsleep_model_on_display_result(&driver.model, 1, 0);
+    CHECK_MSG(!unsleep_model_display_confirmed(&driver.model),
+              "Late display success after lock is not confirmed");
+    CHECK_MSG(unsleep_model_running(&driver.model) && unsleep_model_request_confirmed(&driver.model),
+              "Late display success keeps the system session");
+    action_count = unsleep_model_take_actions(&driver.model, actions, UNSLEEP_ACTION_QUEUE_CAPACITY);
+    CHECK_MSG(action_count == 1 && actions[0] == UNSLEEP_ACTION_RELEASE_DISPLAY,
+              "Late display success after lock is withdrawn");
+    unsleep_model_on_display_release_result(&driver.model, 1, 0);
+
+    /* Lock/unlock while stopped never applies or restores anything. */
+    unsleep_model_stop(&driver.model, UNSLEEP_STOP_MANUAL);
+    u_driver_drain(&driver);
+    CHECK_MSG(!unsleep_model_display_selected(&driver.model), "Stop clears the display selection");
+    unsleep_model_observe_session(&driver.model, UNSLEEP_SESSION_LOCKED);
+    action_count = unsleep_model_take_actions(&driver.model, actions, UNSLEEP_ACTION_QUEUE_CAPACITY);
+    CHECK_MSG(action_count == 0, "Lock while stopped queues nothing");
+    unsleep_model_observe_session(&driver.model, UNSLEEP_SESSION_UNLOCKED);
+    action_count = unsleep_model_take_actions(&driver.model, actions, UNSLEEP_ACTION_QUEUE_CAPACITY);
+    CHECK_MSG(action_count == 0, "Unlock while stopped queues nothing");
+    CHECK_MSG(!unsleep_model_running(&driver.model), "Session events while stopped never restart");
+}
+
+static void display_unknown_session_state(void)
+{
+    u_driver driver;
+    u_driver full;
+    unsleep_action actions[UNSLEEP_ACTION_QUEUE_CAPACITY];
+    int action_count;
+
+    u_driver_init(&driver, 20);
+    u_observe_battery(&driver, u_no_battery());
+    CHECK_MSG(unsleep_model_session_state(&driver.model) == UNSLEEP_SESSION_UNKNOWN,
+              "Initial session lock state is not assumed unlocked");
+    unsleep_model_observe_session(&driver.model, UNSLEEP_SESSION_LOCKED);
+    CHECK_MSG(unsleep_model_session_state(&driver.model) == UNSLEEP_SESSION_LOCKED,
+              "A locked initial state is applied from unknown");
+    unsleep_model_observe_session(&driver.model, UNSLEEP_SESSION_UNKNOWN);
+    CHECK_MSG(unsleep_model_session_state(&driver.model) == UNSLEEP_SESSION_UNKNOWN,
+              "An unknown state can be applied explicitly");
+    CHECK_MSG(unsleep_model_start(&driver.model), "Start with an unknown initial session state");
+    u_driver_drain(&driver);
+    CHECK_MSG(unsleep_model_toggle_display(&driver.model) == UNSLEEP_DISPLAY_DEFERRED_LOCKED,
+              "Display selection waits while the lock state is unknown");
+    CHECK_MSG(unsleep_model_display_selected(&driver.model), "Deferred display selection is remembered");
+    CHECK_MSG(!unsleep_model_display_confirmed(&driver.model),
+              "Deferred display request is not reported as success");
+    action_count = unsleep_model_take_actions(&driver.model, actions, UNSLEEP_ACTION_QUEUE_CAPACITY);
+    CHECK_MSG(action_count == 0, "Deferred display selection queues no request");
+    CHECK_MSG(u_status_contains(&driver.model, L"锁定状态未知"), "Unknown lock state is reported");
+    unsleep_model_observe_session(&driver.model, UNSLEEP_SESSION_UNKNOWN);
+    action_count = unsleep_model_take_actions(&driver.model, actions, UNSLEEP_ACTION_QUEUE_CAPACITY);
+    CHECK_MSG(action_count == 0, "Repeated unknown state queues nothing");
+    unsleep_model_observe_session(&driver.model, UNSLEEP_SESSION_UNLOCKED);
+    action_count = unsleep_model_take_actions(&driver.model, actions, UNSLEEP_ACTION_QUEUE_CAPACITY);
+    CHECK_MSG(action_count == 1 && actions[0] == UNSLEEP_ACTION_APPLY_DISPLAY,
+              "Unlock applies the deferred selection");
+    unsleep_model_on_display_result(&driver.model, 1, 0);
+    CHECK_MSG(unsleep_model_display_confirmed(&driver.model), "Deferred display request can be confirmed");
+
+    /* A full release failure leaves both releases unconfirmed. */
+    u_driver_init(&full, 20);
+    u_observe_battery(&full, u_no_battery());
+    unsleep_model_observe_session(&full.model, UNSLEEP_SESSION_UNLOCKED);
+    CHECK_MSG(unsleep_model_start(&full.model), "Start before a failed full release");
+    u_driver_drain(&full);
+    CHECK_MSG(unsleep_model_toggle_display(&full.model) == UNSLEEP_DISPLAY_ENABLED,
+              "Enable before a failed full release");
+    u_driver_drain(&full);
+    full.release_ok = 0;
+    unsleep_model_stop(&full.model, UNSLEEP_STOP_MANUAL);
+    u_driver_drain(&full);
+    CHECK_MSG(unsleep_model_release_unconfirmed(&full.model), "Failed full release is unconfirmed");
+    CHECK_MSG(unsleep_model_display_release_unconfirmed(&full.model),
+              "Failed full release also leaves the display unconfirmed");
+    CHECK_MSG(u_status_contains(&full.model, L"系统请求释放未确认"), "System release note is shown");
+    CHECK_MSG(u_status_contains(&full.model, L"屏幕请求释放未确认"), "Display release note is shown");
+    CHECK_MSG(!unsleep_model_display_selected(&full.model),
+              "Failed full release still clears the display option");
 }
 
 /* --- C4: sleep and resume ------------------------------------------------ */
@@ -362,98 +505,11 @@ static void events_lock_expiry_and_battery(void)
     }
 }
 
-/* --- C4: failure and late results ---------------------------------------- */
-
-static void events_failure_and_late_results(void)
-{
-    /* A request failure stops; a following resume can only change the reason,
-     * never restart, and the single fault notice is not repeated. */
-    {
-        interleave fixture;
-
-        interleave_init(&fixture);
-        fixture.driver.apply_ok = 0;
-        CHECK_MSG(unsleep_model_start(&fixture.driver.model),
-                  "Failure fixture requests the system");
-        u_driver_drain(&fixture.driver);
-        CHECK_MSG(!unsleep_model_running(&fixture.driver.model),
-                  "A failed request stops the session");
-        CHECK_MSG(unsleep_model_stop_reason(&fixture.driver.model) ==
-                      UNSLEEP_STOP_REQUEST_FAILED,
-                  "A failed request records the failure reason");
-        CHECK_MSG(u_notification_count(&fixture.driver) == 1, "A failed request notifies once");
-        fixture.driver.applies = 0;
-        unsleep_model_stop(&fixture.driver.model, UNSLEEP_STOP_SLEEP);
-        CHECK_MSG(unsleep_model_stop_reason(&fixture.driver.model) == UNSLEEP_STOP_SLEEP,
-                  "Sleep outranks a recorded request failure");
-        u_driver_drain(&fixture.driver);
-        CHECK_MSG(!unsleep_model_running(&fixture.driver.model) && fixture.driver.applies == 0,
-                  "A resume after a failure applies nothing");
-        CHECK_MSG(u_notification_count(&fixture.driver) == 1,
-                  "A resume after a failure does not re-notify");
-    }
-
-    /* Manual stop then a late success and a late failure: silent, no revival. */
-    {
-        interleave fixture;
-        int applies;
-
-        interleave_init(&fixture);
-        interleave_run(&fixture);
-        unsleep_model_stop(&fixture.driver.model, UNSLEEP_STOP_MANUAL);
-        unsleep_model_on_request_result(&fixture.driver.model, 1, 0);
-        unsleep_model_on_display_result(&fixture.driver.model, 1, 0);
-        u_driver_drain(&fixture.driver);
-        CHECK_MSG(!unsleep_model_running(&fixture.driver.model),
-                  "Late successes after a manual stop revive nothing");
-        CHECK_MSG(!unsleep_model_request_confirmed(&fixture.driver.model) &&
-                      !unsleep_model_display_confirmed(&fixture.driver.model),
-                  "Late successes after a manual stop confirm nothing");
-        CHECK_MSG(u_notification_count(&fixture.driver) == 0,
-                  "Late successes after a manual stop are silent");
-        applies = fixture.driver.applies;
-        unsleep_model_on_display_release_result(&fixture.driver.model, 0, 7);
-        u_driver_drain(&fixture.driver);
-        CHECK_MSG(u_notification_count(&fixture.driver) == 0,
-                  "A late release failure does not notify");
-        CHECK_MSG(fixture.driver.applies == applies,
-                  "A late release failure applies nothing");
-        CHECK_MSG(unsleep_model_stop_reason(&fixture.driver.model) == UNSLEEP_STOP_MANUAL,
-                  "Late results keep the manual stop reason");
-    }
-
-    /* An expired session with a late success stays expired and stopped. */
-    {
-        interleave fixture;
-        unsleep_battery_sample sample;
-        unsigned long seconds;
-
-        interleave_init(&fixture);
-        interleave_run(&fixture);
-        CHECK_MSG(unsleep_model_set_duration(&fixture.driver.model,
-                                             UNSLEEP_DURATION_MINUTES_30) ==
-                      UNSLEEP_DURATION_UPDATED,
-                  "Late-result fixture selects 30 minutes");
-        u_driver_drain(&fixture.driver);
-        u_driver_advance(&fixture.driver, 1860);
-        sample = u_no_battery();
-        unsleep_model_observe(&fixture.driver.model, &sample);
-        CHECK_MSG(!unsleep_model_running(&fixture.driver.model), "The fixture expires");
-        unsleep_model_on_request_result(&fixture.driver.model, 1, 0);
-        u_driver_drain(&fixture.driver);
-        CHECK_MSG(!unsleep_model_running(&fixture.driver.model),
-                  "A late success after expiry revives nothing");
-        CHECK_MSG(!unsleep_model_remaining_time(&fixture.driver.model, &seconds),
-                  "A late success after expiry re-arms no countdown");
-        CHECK_MSG(u_notification_count(&fixture.driver) == 0,
-                  "A late success after expiry is silent");
-    }
-}
-
 int main(void)
 {
+    display_lock_and_unlock();
+    display_unknown_session_state();
     events_sleep_and_resume();
     events_lock_expiry_and_battery();
-    events_failure_and_late_results();
-    return u_report("events");
+    return u_report("c4_lock_sleep");
 }
