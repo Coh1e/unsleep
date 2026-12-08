@@ -27,9 +27,14 @@
 
 工具只有工具链自带的 gcc；不装 clang-tidy、cppcheck、clang-format。
 
-- 标准 C17、ISO 模式，允许清单见 [ADR-0008](docs/adr/0008-c17-conservative-subset.md)。
+- 基线：C17（ISO 模式，`-pedantic-errors`）、原生 Win32、MinGW-w64（UCRT 运行时）与 CMake，
+  `-static` 静态链接，无第三方代码依赖；允许的 C 特性见
+  [ADR-0008](docs/adr/0008-c17-conservative-subset.md)，构建要求见 README 的「开发环境与构建」。
 - 写法保持保守：注释只用 `/* */`，变量声明放块首，文件内符号用 `static`，不用变长数组。
   `//` 与变长数组在 C17 下合法、编译器不拦，靠 review。
+- 不用 `setjmp`/`longjmp` 跨过系统回调边界；C 没有 RAII，资源清理集中在一个关停函数里。
+- `/guard:cf` 与 `/sdl` 在 MinGW 没有等价物，这部分加固不存在；静态检查通过不构成所有路径安全
+  或行为正确的证明。
 - 每次构建自带：`-Wall -Wextra -Werror -pedantic-errors -Wdeclaration-after-statement`，加
   `-Wshadow -Wcast-qual -Wstrict-prototypes -Wmissing-prototypes -Wold-style-definition -Wundef
   -Wformat=2`。都在 CMakeLists.txt 里，不另跑命令。

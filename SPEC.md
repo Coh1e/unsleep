@@ -155,15 +155,8 @@ macOS 与 Linux 同类应用只作设计参考。
   与 [src/settings.c](src/settings.c)，阈值文件的读写集中在这里；系统适配在 [src/win32.c](src/win32.c)；
   有界文本与格式化助手在 [include/unsleep/strings.h](include/unsleep/strings.h) 与
   [src/strings.c](src/strings.c)，核心模型只包含 strings.h，不包含 `<windows.h>`。
-- 菜单、图标、窗口、设置与电源请求都明确所有权，并在每条退出路径上释放；C 没有 RAII，
-  清理集中在一个关停函数里。窗口关联指针不拥有业务对象。外部或回调数据在使用前校验有效性。
-- Windows 回调只更新状态并记录，不用 `setjmp`/`longjmp` 跨过系统回调边界。
-- `/guard:cf` 与 `/sdl` 在 MinGW 没有等价物，迁移时已失去；静态检查通过不构成所有路径安全
-  或行为正确的证明。
-- 语言与构建基线：C17（ISO 模式，`-pedantic-errors`）、原生 Win32、MinGW-w64（UCRT 运行时）与
-  CMake，`-static` 静态链接，无第三方代码依赖；允许的 C 特性见
-  [ADR-0008](docs/adr/0008-c17-conservative-subset.md)。构建要求见
-  [README.md](README.md#开发环境与构建)。
+- 菜单、图标、窗口、设置与电源请求都明确所有权，并在每条退出路径上释放；窗口关联指针不拥有
+  业务对象。外部或回调数据在使用前校验有效性，回调里只更新状态并记录。
 
 ## 5. 测试与验收
 
