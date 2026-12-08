@@ -40,15 +40,15 @@ jobs:
 
       - name: Configure
         shell: msys2 {0}
-        run: cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_MAKE_PROGRAM=mingw32-make
+        run: cmake -S . -B build-mingw -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_MAKE_PROGRAM=mingw32-make
 
       - name: Build
         shell: msys2 {0}
-        run: cmake --build build
+        run: cmake --build build-mingw
 
       - name: Test
         shell: msys2 {0}
-        run: ctest --test-dir build --output-on-failure
+        run: ctest --test-dir build-mingw --output-on-failure
 
       - name: Package
         shell: pwsh
@@ -56,7 +56,7 @@ jobs:
           $version = '${{ steps.version.outputs.version }}'
           $asset = "unsleep-v$version-x64.zip"
           New-Item -ItemType Directory -Path dist -Force | Out-Null
-          Copy-Item ./build/unsleep.exe ./dist/
+          Copy-Item ./build-mingw/unsleep.exe ./dist/
           Copy-Item ./LICENSE ./dist/
           Compress-Archive -Path ./dist/unsleep.exe, ./dist/LICENSE -DestinationPath $asset
           $hash = (Get-FileHash -Path $asset -Algorithm SHA256).Hash.ToLower()

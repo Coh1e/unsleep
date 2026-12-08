@@ -32,15 +32,15 @@ jobs:
 
       - name: Configure
         shell: msys2 {0}
-        run: cmake -S . -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_MAKE_PROGRAM=mingw32-make
+        run: cmake -S . -B build-mingw -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_MAKE_PROGRAM=mingw32-make
 
       - name: Build
         shell: msys2 {0}
-        run: cmake --build build
+        run: cmake --build build-mingw
 
       - name: Test
         shell: msys2 {0}
-        run: ctest --test-dir build --output-on-failure
+        run: ctest --test-dir build-mingw --output-on-failure
 
   # gcc's static analyzer is slow and its diagnostics move with the compiler
   # version, so it stays out of the default build and runs as its own job.

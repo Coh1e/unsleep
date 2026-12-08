@@ -51,8 +51,8 @@ set(UNSLEEP_MANIFEST "${CMAKE_CURRENT_SOURCE_DIR}/resources/app.manifest")
 # change: rebuilding the .ico by hand and forgetting to reconfigure is exactly
 # how stale pictures shipped before.
 set(UNSLEEP_ICON_SOURCES
-  "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/source/gpt-cup-refinement-002.png"
-  "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/generate-icons-gpt.mjs"
+  "${CMAKE_CURRENT_SOURCE_DIR}/tools/icons/source/gpt-cup-refinement-002.png"
+  "${CMAKE_CURRENT_SOURCE_DIR}/tools/icons/generate-icons-gpt.mjs"
 )
 
 add_executable(unsleep WIN32 src/win32.c resources/unsleep.rc)
@@ -67,16 +67,16 @@ target_link_libraries(unsleep PRIVATE unsleep_core user32 shell32 advapi32 wtsap
 
 include(CTest)
 if(BUILD_TESTING)
-  # Settings tests write only inside this project-local area. The path is wide
-  # because the settings module takes wide paths throughout.
+  # Settings tests write only inside the build tree. The path is wide because the
+  # settings module takes wide paths throughout.
   add_executable(unsleep_settings_tests tests/test_settings.c)
   target_link_libraries(unsleep_settings_tests PRIVATE unsleep_core)
   target_compile_definitions(unsleep_settings_tests PRIVATE
-    "UNSLEEP_TEST_TMP_DIR=L\"${CMAKE_CURRENT_SOURCE_DIR}/.pi/tmp/core-tests\"")
+    "UNSLEEP_TEST_TMP_DIR=L\"${CMAKE_CURRENT_BINARY_DIR}/core-tests\"")
   add_test(NAME settings COMMAND unsleep_settings_tests)
 
-  # One executable per acceptance domain (ADR-0005): a failing
-  # CTest case names the domain that broke.
+  # One executable per suite: a failing CTest case names the file that broke.
+  # The mapping to the acceptance matrix rows is in SPEC.md §5.
   foreach(suite lifecycle display duration events)
     add_executable(unsleep_${suite}_tests tests/test_${suite}.c tests/test_support.c)
     target_link_libraries(unsleep_${suite}_tests PRIVATE unsleep_core)
