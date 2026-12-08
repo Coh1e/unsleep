@@ -15,7 +15,7 @@ set(CMAKE_C_STANDARD 17)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
-add_library(unsleep_core src/settings.c src/core.c src/strings.c)
+add_library(unsleep_core src/core/model.c src/core/text.c src/core/settings.c src/core/strings.c)
 target_include_directories(unsleep_core PUBLIC include)
 
 # The icon resources. Listed explicitly so replacing an .ico is a real build
@@ -55,7 +55,7 @@ set(UNSLEEP_ICON_SOURCES
   "${CMAKE_CURRENT_SOURCE_DIR}/tools/icons/generate-icons-gpt.mjs"
 )
 
-add_executable(unsleep WIN32 src/win32.c resources/unsleep.rc)
+add_executable(unsleep WIN32 src/win32/app.c src/win32/tray.c src/win32/system.c resources/unsleep.rc)
 # The .rc includes the icons by file name, so CMake cannot see the edges on its
 # own; declare them explicitly. OBJECT_DEPENDS is what makes `cmake --build`
 # actually recompile the resources when a picture changes.

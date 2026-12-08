@@ -72,7 +72,7 @@ while ($true) { (Get-Date -Format o); powercfg /requests; Start-Sleep -Seconds 2
 1. 只恢复阈值：把电池保护设为 30% → 退出 → 重新启动。电池保护应为 30%，持续时间回到不限时、
    常亮未勾选。文件内容应为单行 `threshold=30`。
 2. 正常退出释放请求：同 W2 第 8 步。
-3. 句柄与资源清理审查：读 `src/win32.c` 的 `app_shutdown` 与 `wWinMain`，确认窗口、两条通知、
+3. 句柄与资源清理审查：读 `src/win32/app.c` 的 `app_shutdown` 与 `wWinMain`，确认窗口、两条通知、
    托盘图标、电源请求与单实例互斥量都在退出路径上释放，并记下每条退出路径。
 4. 资源许可证与来源：`LICENSE` 是 MIT；图标原画的 SHA-256 应等于
    `tools/icons/generate-icons-gpt.mjs` 里的 `SOURCE_SHA256`（核对方法：`Get-FileHash

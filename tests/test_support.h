@@ -13,6 +13,7 @@
 #include <wchar.h>
 
 #include "unsleep/core.h"
+#include "unsleep/text.h"
 
 #define U_DRIVER_NOTIFICATIONS 8
 

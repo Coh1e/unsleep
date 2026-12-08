@@ -35,11 +35,6 @@ static int normalized_threshold(int percent)
     return unsleep_is_valid_threshold(percent) ? percent : UNSLEEP_DEFAULT_THRESHOLD;
 }
 
-static const wchar_t *target_name(unsleep_request_target target)
-{
-    return target == UNSLEEP_TARGET_DISPLAY ? L"屏幕" : L"系统";
-}
-
 /* Which stop reason wins when several conditions are observed in the same
  * handling cycle, per the product order: sleep/resume, low battery or unknown
  * battery, request failure, expiry, ordinary actions. */
@@ -107,31 +102,6 @@ unsigned long unsleep_duration_length(unsleep_duration duration)
     case UNSLEEP_DURATION_HOURS_2: return 120UL * u_minute_ms;
     }
     return 0;
-}
-
-const wchar_t *unsleep_duration_name(unsleep_duration duration)
-{
-    switch (duration) {
-    case UNSLEEP_DURATION_UNLIMITED: return L"不限时";
-    case UNSLEEP_DURATION_MINUTES_30: return L"30 分钟";
-    case UNSLEEP_DURATION_HOURS_1: return L"1 小时";
-    case UNSLEEP_DURATION_HOURS_2: return L"2 小时";
-    }
-    return L"不限时";
-}
-
-const wchar_t *unsleep_stop_reason_name(unsleep_stop_reason reason)
-{
-    switch (reason) {
-    case UNSLEEP_STOP_NONE: return L"none";
-    case UNSLEEP_STOP_MANUAL: return L"manual";
-    case UNSLEEP_STOP_EXPIRED: return L"expired";
-    case UNSLEEP_STOP_REQUEST_FAILED: return L"request_failed";
-    case UNSLEEP_STOP_BATTERY_UNKNOWN: return L"battery_unknown";
-    case UNSLEEP_STOP_LOW_BATTERY: return L"low_battery";
-    case UNSLEEP_STOP_SLEEP: return L"sleep";
-    }
-    return L"none";
 }
 
 /* --- internal ------------------------------------------------------------ */
@@ -639,109 +609,4 @@ int unsleep_model_take_notifications(unsleep_model *model,
     }
     model->notification_count = 0;
     return count;
-}
-
-/* --- public: text -------------------------------------------------------- */
-
-static void remaining_text(const unsleep_model *model, wchar_t *out, size_t capacity)
-{
-    unsigned long seconds;
-
-    if (!unsleep_model_remaining_time(model, &seconds)) {
-        (void)unsleep_copy_w(out, capacity, L"不限时");
-        return;
-    }
-    if (seconds >= 60UL) {
-        (void)unsleep_fmt_w(out, capacity, L"剩余 %lu 分 %lu 秒", seconds / 60UL, seconds % 60UL);
-    } else {
-        (void)unsleep_fmt_w(out, capacity, L"剩余 %lu 秒", seconds);
-    }
-}
-
-int unsleep_model_status_text(const unsleep_model *model, wchar_t *out, size_t capacity)
-{
-    wchar_t text[UNSLEEP_STATUS_CAPACITY];
-    wchar_t remaining[64];
-    int result;
-
-    if (out == NULL || capacity == 0) return 0;
-
-    if (model->running) {
-        remaining_text(model, remaining, sizeof remaining / sizeof remaining[0]);
-        if (!model->confirmed) {
-            result = unsleep_copy_w(text, UNSLEEP_STATUS_CAPACITY,
-                                    model->display_selected ? L"正在请求防休眠与屏幕常亮…"
-                                                            : L"正在请求防休眠…");
-        } else if (!model->display_selected) {
-            result = unsleep_fmt_w(text, UNSLEEP_STATUS_CAPACITY,
-                                      L"防休眠运行中（系统已接受请求，允许息屏，%ls）", remaining);
-        } else if (model->session_state == UNSLEEP_SESSION_UNKNOWN) {
-            result = unsleep_fmt_w(
-                text, UNSLEEP_STATUS_CAPACITY,
-                L"防休眠运行中（系统已接受请求，锁定状态未知，屏幕常亮已暂缓，%ls）", remaining);
-        } else if (model->session_state == UNSLEEP_SESSION_LOCKED) {
-            result = unsleep_fmt_w(
-                text, UNSLEEP_STATUS_CAPACITY,
-                L"防休眠运行中（系统已接受请求，锁屏期间已释放屏幕请求，解锁后恢复，%ls）", remaining);
-        } else if (model->display_confirmed) {
-            result = unsleep_fmt_w(text, UNSLEEP_STATUS_CAPACITY,
-                                      L"防休眠运行中（系统及屏幕请求已接受，%ls）", remaining);
-        } else {
-            result = unsleep_fmt_w(
-                text, UNSLEEP_STATUS_CAPACITY,
-                L"防休眠运行中（系统已接受请求，正在请求屏幕常亮…，%ls）", remaining);
-        }
-    } else {
-        switch (model->reason) {
-        case UNSLEEP_STOP_MANUAL:
-            result = unsleep_copy_w(text, UNSLEEP_STATUS_CAPACITY, L"已停止（手动停止）");
-            break;
-        case UNSLEEP_STOP_EXPIRED:
-            result = unsleep_copy_w(text, UNSLEEP_STATUS_CAPACITY, L"已停止（持续时间到期）");
-            break;
-        case UNSLEEP_STOP_LOW_BATTERY:
-            result = unsleep_fmt_w(text, UNSLEEP_STATUS_CAPACITY, L"已停止（电量不高于 %d%%）",
-                                      model->threshold);
-            break;
-        case UNSLEEP_STOP_BATTERY_UNKNOWN:
-            result = unsleep_copy_w(text, UNSLEEP_STATUS_CAPACITY, L"已停止（电池状态未知）");
-            break;
-        case UNSLEEP_STOP_REQUEST_FAILED:
-            if (model->last_error != 0) {
-                result = unsleep_fmt_w(text, UNSLEEP_STATUS_CAPACITY, L"已停止（%ls请求失败，错误 %d）",
-                                          target_name(model->failed_request), model->last_error);
-            } else {
-                result = unsleep_fmt_w(text, UNSLEEP_STATUS_CAPACITY, L"已停止（%ls请求失败）",
-                                          target_name(model->failed_request));
-            }
-            break;
-        case UNSLEEP_STOP_SLEEP:
-            result = unsleep_copy_w(text, UNSLEEP_STATUS_CAPACITY, L"已停止（系统睡眠）");
-            break;
-        case UNSLEEP_STOP_NONE:
-        default:
-            result = unsleep_copy_w(text, UNSLEEP_STATUS_CAPACITY, L"已停止");
-            break;
-        }
-    }
-
-    /* Suffixes are appended in the product order: system, display, settings. */
-    if (model->release_unconfirmed) {
-        result = unsleep_append_w(text, UNSLEEP_STATUS_CAPACITY, L"；系统请求释放未确认");
-    }
-    if (model->display_release_unconfirmed) {
-        result = unsleep_append_w(text, UNSLEEP_STATUS_CAPACITY, L"；屏幕请求释放未确认");
-    }
-    if (!model->threshold_persisted) {
-        result = unsleep_append_w(text, UNSLEEP_STATUS_CAPACITY, L"；电池阈值设置未保存");
-    }
-
-    if (wcslen(text) + 1 > capacity) {
-        (void)unsleep_copy_w(out, capacity, text);
-        return 0;
-    }
-    /* text is sized for the longest product message, so only the caller's
-     * buffer can be too small; the final copy is the one that can truncate. */
-    result = unsleep_copy_w(out, capacity, text);
-    return !(result) ? 0 : 1;
 }

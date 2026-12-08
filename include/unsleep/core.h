@@ -142,8 +142,6 @@ typedef struct unsleep_model {
 int unsleep_is_valid_duration(unsleep_duration duration);
 /* Length of a finite duration in milliseconds; zero for unlimited. */
 unsigned long unsleep_duration_length(unsleep_duration duration);
-const wchar_t *unsleep_duration_name(unsleep_duration duration);
-const wchar_t *unsleep_stop_reason_name(unsleep_stop_reason reason);
 
 /* Initializes the model. Returns 1 on success and 0 when clock is NULL: a
  * model without a time source would silently never expire, so the caller must
@@ -200,8 +198,5 @@ int unsleep_model_take_actions(unsleep_model *model, unsleep_action *out, int ca
 /* Takes up to capacity queued notifications into out[][UNSLEEP_NOTIFICATION_CAPACITY]. */
 int unsleep_model_take_notifications(unsleep_model *model, wchar_t (*out)[UNSLEEP_NOTIFICATION_CAPACITY],
                                      int capacity);
-/* Writes the tooltip text. The buffer is always terminated; a buffer too small
- * for the whole text reports 0. */
-int unsleep_model_status_text(const unsleep_model *model, wchar_t *out, size_t capacity);
 
 #endif /* UNSLEEP_CORE_H */

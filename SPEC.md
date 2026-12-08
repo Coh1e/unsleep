@@ -84,8 +84,8 @@ macOS 与 Linux 同类应用只作设计参考。
 - 菜单固定五项，左右键一致。
 - 运行时图标有蒸汽，停止时是冷杯，形状与颜色都可区分。
 - 屏幕与时钟角标分别表示本次常亮与有限计时；常亮已勾选但因锁定或请求未确认而尚未施加时，
-  使用虚线显示器，不得看起来与已生效相同。角标组合到资源 ID 的归并规则见
-  `src/win32.c` 的 `badge_slot()`。
+  使用虚线显示器，不得看起来与已生效相同。角标组合到图标槽位的归并规则见
+  `src/core/text.c` 的 `unsleep_model_icon_slot()`。
 - 停止时屏幕与持续时间控件禁用，电池阈值仍可修改。
 - 悬浮提示同步完整勾选配置与阈值，受原生提示长度限制；明暗任务栏上都保持可读对比度。
 
@@ -94,7 +94,7 @@ macOS 与 Linux 同类应用只作设计参考。
 - 单调时间驱动。切换有限时长从当前单调时刻重算截止时间；不限时清除截止时间。
 - 墙上时钟与时区变更不影响计时。
 - 到期判断按实际经过时间，不按 tick 次数累计；截止时间锚定当前读数，不累加计数。
-  实现见 `src/core.c` 的 `advance_time()` 与 `unsleep_model_set_duration()`。
+  实现见 `src/core/model.c` 的 `advance_time()` 与 `unsleep_model_set_duration()`。
 - 达到截止时间后的首个处理周期即停止；正常事件循环下目标延迟不超过 1 秒。
 - 已到期的防休眠在普通操作之前先应用到期，因此手动停止或开关在截止之后报告"到期"，
   不会重新开启。
@@ -102,7 +102,7 @@ macOS 与 Linux 同类应用只作设计参考。
 ### 3.4 电池
 
 - 检查时机：启动、手动开启、阈值变更、电源事件、运行中的周期采样。
-  事件缺失时按定时器周期补查，不超过 5 秒（周期常量见 `src/win32.c` 的
+  事件缺失时按定时器周期补查，不超过 5 秒（周期常量见 `src/win32/app.c` 的
   `u_tick_interval_ms`）。
 - 明确无电池的设备不触发阈值；明确插电可运行。
 - 未插电且电量等于或低于阈值：拒绝开启，或立即停止。
@@ -158,11 +158,17 @@ macOS 与 Linux 同类应用只作设计参考。
 
 - 核心模型不调用 Windows API：以明确输入产生可观察状态与动作队列。
   Windows 适配层负责系统采样、托盘、锁屏与电源事件、请求结果回传。
-- 模块边界：核心模型在 [include/unsleep/core.h](include/unsleep/core.h) 与
-  [src/core.c](src/core.c)；阈值持久化在 [include/unsleep/settings.h](include/unsleep/settings.h)
-  与 [src/settings.c](src/settings.c)，阈值文件的读写集中在这里；系统适配在 [src/win32.c](src/win32.c)；
-  有界文本与格式化助手在 [include/unsleep/strings.h](include/unsleep/strings.h) 与
-  [src/strings.c](src/strings.c)，核心模型只包含 strings.h，不包含 `<windows.h>`。
+- 模块边界：核心在 `src/core/`，不包含 `<windows.h>`，全部被自动化测试覆盖——状态模型在
+  [include/unsleep/core.h](include/unsleep/core.h) 与 [src/core/model.c](src/core/model.c)；
+  用户可见文本（状态句、悬浮提示、图标槽位与名字表）在 [include/unsleep/text.h](include/unsleep/text.h)
+  与 [src/core/text.c](src/core/text.c)；阈值持久化在
+  [include/unsleep/settings.h](include/unsleep/settings.h) 与 [src/core/settings.c](src/core/settings.c)，
+  阈值文件的读写集中在这里；有界文本与格式化助手在
+  [include/unsleep/strings.h](include/unsleep/strings.h) 与 [src/core/strings.c](src/core/strings.c)，
+  核心只包含 strings.h，不包含 `<windows.h>`。
+- Windows 适配层在 `src/win32/`，必须实机验收：窗口与事件循环在 `app.c`，托盘图标与菜单在
+  `tray.c`，电池、锁屏与电源订阅在 `system.c`，三者共享的声明在 `internal.h`。切分理由见
+  [ADR-0009](docs/adr/0009-testable-module-split.md)。
 - 菜单、图标、窗口、设置与电源请求都明确所有权，并在每条退出路径上释放；窗口关联指针不拥有
   业务对象。外部或回调数据在使用前校验有效性，回调里只更新状态并记录。
 
