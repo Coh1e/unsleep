@@ -15,7 +15,7 @@
 - 宽字符格式化统一走 `StringCchPrintfW`（strsafe）。不用 `_snwprintf`：它不保证终止符，
   而 C89 没有 `snprintf`。
 - 测试保留手写 harness（`check` 宏加逐文件 suite 入口），按验收域拆文件，每个 suite 一个 CTest
-  用例；不引入第三方测试框架，[SPEC.md](../../SPEC.md) §4 的"无第三方依赖"因此成立。
+  用例；不引入第三方测试框架，[AGENTS.md](../../AGENTS.md) 的"无第三方依赖"因此成立。
 - 可控制时钟用函数指针加 `void *` 上下文注入，替代 `std::function`；生产路径不读可写全局。
 - C++ 的例外只有一条路：确有必要时隔离在单个翻译单元内、对外只暴露 C 接口，并先记一条 ADR。
 
