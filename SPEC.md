@@ -7,15 +7,23 @@
 
 ## 1. 实现状态
 
-首版于 2026-10-24 在 Windows 11 x64 无电池设备上完成验收并交付；v0.1.0 于 2026-10-29 发布，早于本次迁移。2026-12 完成 C89 与 MinGW-w64 迁移后，v0.2.0 于 2026-12-07 由 msvcrt 运行时构建并发布；同日发布的 v0.3.0 改用 UCRT 运行时（ADR-0007）。v0.2.0 与 v0.3.0 都尚未重做 W1/W2/W4 实机验收。
+当前发布 v0.3.0。发布史与各版本产物见 [README.md](README.md) 与 GitHub Releases。
+
+已验证：Windows 11 x64、无电池设备上的首版验收（2026-10-24）。迁移后的代码只跑过构建与
+自动化测试，没有重做 W1/W2/W4 实机验收。
 
 以下项目**未验证**，不得按"已支持"表述：
 
-- 真实电池保护、插拔电、合盖的实际效果。
-- 其他 Windows 版本与架构（x86、ARM64）的构建与运行。
+- 真实电池保护、插拔电、合盖的实际效果：首版验收设备没有电池，电池保护从未在真机上验证。
+- Windows 10 上的运行（编译目标虽是 Win10 起，但没有实机验收），以及 x86、ARM64 的构建与运行。
 - Modern Standby 在电池供电、屏幕关闭时的电源请求限制，取决于设备与系统策略。
 
 ## 2. 产品范围
+
+本节各条取舍的理由见 ADR：[放弃 Caffeine 兼容](docs/adr/0001-drop-caffeine-compatibility.md)、
+[固定档位](docs/adr/0002-fixed-presets-only.md)、
+[只持久化阈值](docs/adr/0003-persist-battery-threshold-only.md)、
+[停止不触发睡眠](docs/adr/0004-stop-does-not-trigger-sleep.md)。
 
 ### 定位
 
@@ -163,6 +171,16 @@ macOS 与 Linux 同类应用只作设计参考。
 测试边界已经确定：主要自动化入口是核心状态模型的行为边界，Windows 行为采用实机验收。
 实机验收的步骤、命令与取证方式见 [docs/acceptance.md](docs/acceptance.md)。
 
+自动化测试是 5 个可执行文件，每个是 CTest 的一个用例；它们与验收矩阵不是一一对应：
+
+| CTest 用例 | 覆盖 |
+| --- | --- |
+| `settings` | §3.7 持久化：解析、回退、写入失败 |
+| `lifecycle` | C1 启停；C3 的电池门禁与阈值矩阵 |
+| `duration` | C2 计时 |
+| `events` | C4 锁定与睡眠；C5 的迟到失败 |
+| `display` | 屏幕请求：勾选与切换、锁屏释放与恢复、各停止路径、失败与迟到回调（C1／C4／C5 的屏幕部分） |
+
 - 复用"输入 → 模型 → 可观察动作/状态"边界。允许注入单调时间、系统事件与请求结果。
 - 只验证外部行为：不绑定内部字段、实现内部调用次数或具体 API 选型；边界上可观察的动作与已施加请求的次数属于外部行为，可以断言。
 - 不新增散落的私有函数测试入口。
@@ -194,7 +212,7 @@ macOS 与 Linux 同类应用只作设计参考。
 
 造型由 GPT 绘制，人类选定咖啡杯方案；本项目只做确定性格式转换，
 不重新设计造型，不从图标库、字体或网络取素材。
-权威输入是 [resources/icons/source/](resources/icons/source/) 下的原画副本，
+权威输入是 [tools/icons/source/](tools/icons/source/) 下的原画副本，
 转换脚本读取时强制校验其 SHA-256，不匹配即退出。
 
 历史图标（初始提交中的 5 个旧图标与 `color-*.ico`）来源无法从历史证明，
@@ -203,10 +221,10 @@ macOS 与 Linux 同类应用只作设计参考。
 ### 生成与核对
 
 ```powershell
-node resources/icons/generate-icons-gpt.mjs --source   # 安装并校验原画副本
-node resources/icons/generate-icons-gpt.mjs            # 生成 15 个 .ico
-node resources/icons/generate-icons-gpt.mjs --check    # 只比对，不写盘
-node resources/icons/generate-icons-gpt.mjs --report   # 单元格、合成块、调色与对比度
+node tools/icons/generate-icons-gpt.mjs --source   # 安装并校验原画副本
+node tools/icons/generate-icons-gpt.mjs            # 生成 15 个 .ico
+node tools/icons/generate-icons-gpt.mjs --check    # 只比对，不写盘
+node tools/icons/generate-icons-gpt.mjs --report   # 单元格、合成块、调色与对比度
 ```
 
 生成器不做交互：输出只是源图像节与固定常量的函数，连续运行结果逐字节一致。

@@ -4,6 +4,13 @@
 
 使用 C17 与原生 Win32 开发，代码保持保守的 C 子集（见 [ADR-0008](docs/adr/0008-c17-conservative-subset.md)）；MinGW-w64 构建；无第三方运行库依赖，无需管理员权限。
 
+> **In English** — Unsleep is a minimal Windows tray utility that keeps the machine awake while
+> downloads, builds or backups run, and can keep the screen on too. C17 and native Win32, built with
+> MinGW-w64 and CMake, statically linked, no third-party runtime, no admin rights. Run
+> `unsleep.exe` and use the tray icon: keep-awake on/off, screen-on, a 30 min / 1 h / 2 h timer, and
+> a 10 / 20 / 30 % battery threshold. Verified on Windows 11 x64 only; Windows 10 is not verified.
+> MIT licensed.
+
 ## 使用
 
 运行 `unsleep.exe` 即开启防休眠，默认允许屏幕熄灭。左键或右键点击托盘图标，打开同一个菜单：
@@ -22,11 +29,21 @@
 
 下载版本见 [Releases](https://github.com/Coh1e/unsleep/releases)。当前最新版 v0.3.0 由 MinGW-w64 从迁移后的代码构建，运行时是 UCRT（ADR-0007）；也可按下方步骤从源码构建。
 
-## 使用限制
+## 支持矩阵与已知限制
 
-Unsleep 请求 Windows 阻止空闲自动休眠，不改变系统电源策略，也不能阻止手动睡眠、休眠、关机或合盖导致的睡眠。电池状态无法确认时，会停止防休眠。
+| 平台 | 状态 |
+| --- | --- |
+| Windows 11 x64，无电池设备 | 已验收（首版，2026-10-24） |
+| Windows 11 x64，有电池设备 | 电池阈值与插拔电**未在真机验证** |
+| Windows 10 x64 | 未验证：编译目标是 Win10 起，但没有实机验收 |
+| x86、ARM64 | 未构建、未运行 |
 
-当前只在 **Windows 11 x64 无电池设备**上完成验收（迁移后的代码只重跑了构建与自动化测试，未重做实机验收）。真实电池保护、插拔电、合盖及其他 Windows 版本和架构尚未验证；Modern Standby 下的效果取决于设备与系统策略。完整的实现状态见 [SPEC.md](SPEC.md#1-实现状态)。
+Unsleep 请求 Windows 阻止空闲自动休眠，不改变系统电源策略，也不能阻止手动睡眠、休眠、关机或
+合盖导致的睡眠。电池状态无法确认时会停止防休眠，不猜测可以继续。Modern Standby 下的效果取决于
+设备与系统策略。
+
+产物未做代码签名，首次运行可能出现 SmartScreen 提示：选择「更多信息 → 仍要运行」。完整的实现
+状态见 [SPEC.md §1](SPEC.md#1-实现状态)。
 
 ## 开发环境与构建
 
@@ -57,7 +74,7 @@ cmake --build build-mingw
 ctest --test-dir build-mingw --output-on-failure
 ```
 
-产物为 `build-mingw/unsleep.exe`，静态链接，只导入系统 DLL。测试按验收域分成 5 个可执行文件，每个是 CTest 的一个用例；测试临时数据位于 `.pi/tmp/core-tests/`。
+产物为 `build-mingw/unsleep.exe`，静态链接，只导入系统 DLL。测试是 5 个可执行文件，每个 CTest 一个用例；它们与验收矩阵的对应关系见 [SPEC.md §5](SPEC.md#5-测试与验收)。测试临时数据写在构建目录下的 `core-tests/`。
 
 默认构建带上 [ADR-0008](docs/adr/0008-c17-conservative-subset.md) 的检查：`-std=c17`、`-pedantic-errors`、
 `-Werror`、`-Wdeclaration-after-statement` 与一组额外警告。静态分析是单独一步，不进默认构建：
@@ -71,6 +88,11 @@ CI 在每次 push 与 pull request 上跑配置、构建、测试，并单独跑
 
 启动后没有托盘图标、双击 exe 没反应，或要在受限目录里运行产物：先看
 [docs/troubleshooting.md](docs/troubleshooting.md)。
+
+## 发布
+
+打 `v<major>.<minor>.<patch>` 标签即发布：`release.yml` 从标签取版本号，重新构建并测试，产出
+`unsleep-v<version>-x64.zip` 与 SHA-256。`CMakeLists.txt` 因此不写 `VERSION`——它只会过期。
 
 ## 参与开发
 

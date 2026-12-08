@@ -75,8 +75,8 @@ while ($true) { (Get-Date -Format o); powercfg /requests; Start-Sleep -Seconds 2
 3. 句柄与资源清理审查：读 `src/win32.c` 的 `app_shutdown` 与 `wWinMain`，确认窗口、两条通知、
    托盘图标、电源请求与单实例互斥量都在退出路径上释放，并记下每条退出路径。
 4. 资源许可证与来源：`LICENSE` 是 MIT；图标原画的 SHA-256 应等于
-   `resources/icons/generate-icons-gpt.mjs` 里的 `SOURCE_SHA256`（核对方法：`Get-FileHash
-   resources/icons/source/gpt-cup-refinement-002.png -Algorithm SHA256`）。历史图标来源未知的说明见
+   `tools/icons/generate-icons-gpt.mjs` 里的 `SOURCE_SHA256`（核对方法：`Get-FileHash
+   tools/icons/source/gpt-cup-refinement-002.png -Algorithm SHA256`）。历史图标来源未知的说明见
    SPEC §6，不因 MIT 被主张。
 5. 支持架构构建与冒烟：x64 构建成功后启动、开菜单、停止、退出各做一次。
 
