@@ -59,6 +59,9 @@ ctest --test-dir build-mingw --output-on-failure
 
 产物为 `build-mingw/unsleep.exe`，静态链接，只导入系统 DLL。测试按验收域分成 5 个可执行文件，每个是 CTest 的一个用例；测试临时数据位于 `.pi/tmp/core-tests/`。
 
+启动后没有托盘图标、双击 exe 没反应，或要在受限目录里运行产物：先看
+[docs/troubleshooting.md](docs/troubleshooting.md)。
+
 ## 参与开发
 
 产品行为、边界与验收规则见 [SPEC.md](SPEC.md)，术语见 [GLOSSARY.md](GLOSSARY.md)，决策的理由见 [docs/adr/](docs/adr/)。问题、任务及验证记录在 [GitHub Issues](https://github.com/Coh1e/unsleep/issues)；AI 协作规则见 [AGENTS.md](AGENTS.md)。

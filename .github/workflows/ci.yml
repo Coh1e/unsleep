@@ -8,6 +8,8 @@ on:
   push:
     branches: ['**']
   pull_request:
+  # Run the same job on demand from the Actions tab or `gh workflow run CI`.
+  workflow_dispatch:
 
 permissions:
   contents: read

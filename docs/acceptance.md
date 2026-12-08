@@ -28,6 +28,10 @@ C1–C5 是自动化边界，不在此列：`ctest --preset mingw`。
    `unsleep.exe`，第一实例的状态、选项与剩余时间不变。取证：`Get-Process unsleep | Select Id,StartTime`。
 7. Explorer 重启：任务管理器 → 详细信息 → 结束 `explorer.exe` → 文件 → 运行新任务 → `explorer`。
    图标应重新出现在托盘，状态与剩余时间不变。
+8. 托盘注册失败：在 exe 所在目录被打上 Low 完整性标签的环境里启动，应看到一次错误提示并退出，
+   任务管理器里没有残留的 `unsleep.exe`。取证：`icacls <exe>` 的 Mandatory Label；步骤见
+   [troubleshooting.md](troubleshooting.md)。提示框与退出必须在**未降级的 Medium 终端**里观察：
+   Low 进程自己看不到 Medium 的提示框，从 Low 终端启动的进程继承 Low 令牌，观察不到退出。
 
 每步截图；第 3、4 步的图标状态截到任务栏局部即可。
 

@@ -32,6 +32,11 @@ static const UINT u_suspend_note_message = WM_APP + 2;
 static const UINT_PTR u_tick_timer = 1;
 /* Deadline and power check, well inside the 1 s target and the 5 s ceiling. */
 static const int u_tick_interval_ms = 500;
+/* The tray icon is the only control surface. A shell that is still starting can
+ * refuse the first NIM_ADD, so retry for a few seconds before the failure is
+ * treated as fatal. */
+static const int u_tray_retry_attempts = 6;
+static const int u_tray_retry_ms = 1000;
 static const UINT u_tray_id = 1;
 
 #define U_TOGGLE_COMMAND 40001U
@@ -176,6 +181,7 @@ static void refresh(app *self);
 static void flush_notifications(app *self);
 static void balloon(app *self, const wchar_t *text);
 static void add_tray(app *self);
+static int ensure_tray(app *self);
 static void remove_tray(app *self);
 static void tray_event(app *self, UINT event);
 static void apply_menu_state(app *self, HMENU popup);
@@ -614,7 +620,10 @@ static void app_init(app *self, HINSTANCE instance)
     (void)unsleep_model_init(&self->model, UNSLEEP_DEFAULT_THRESHOLD, app_clock, self);
 }
 
-/* A window that still exists is torn down first so WM_DESTROY runs the one
+/* Every app_run() result, INCLUDING the early failures before the message
+ * loop, reaches this through wWinMain: this is the only place that releases
+ * what was already created, so a failure path must not exit by itself. A
+ * window that still exists is torn down first so WM_DESTROY runs the one
  * place that releases the subscriptions; the calls after it are idempotent for
  * a window that was already destroyed. */
 static void app_shutdown(app *self)
@@ -649,7 +658,14 @@ static int app_run(app *self)
         log_a("fatal: CreateWindowEx failed");
         return 1;
     }
-    add_tray(self);
+    if (!ensure_tray(self)) {
+        /* One visible failure instead of a silent process: without a tray icon
+         * there is no way to open the menu or quit. The window exists now, so
+         * the failure returns through app_shutdown like every other result. */
+        log_a("fatal: tray icon unavailable; reporting once and exiting");
+        MessageBoxW(NULL, L"无法创建托盘图标，程序将退出。", L"Unsleep", MB_ICONERROR | MB_OK);
+        return 1;
+    }
     register_session_notifications(self);
     /* The suspend/resume subscription is owned by the window that now exists,
      * so it is registered here: every later path has a handle to release. */
@@ -1230,6 +1246,21 @@ static void add_tray(app *self)
     copy_w(data.szTip, sizeof data.szTip / sizeof data.szTip[0], tooltip);
     self->tray_added = Shell_NotifyIconW(NIM_ADD, &data) != FALSE;
     if (!self->tray_added) log_a("tray icon add failed");
+}
+
+/* Adds the tray icon, retrying briefly while a starting shell catches up. The
+ * caller reports the failure and exits: a tray application without a tray is
+ * an invisible process the user cannot stop. */
+static int ensure_tray(app *self)
+{
+    int attempt;
+
+    for (attempt = 0; attempt < u_tray_retry_attempts; attempt++) {
+        if (attempt > 0) Sleep((DWORD)u_tray_retry_ms);
+        add_tray(self);
+        if (self->tray_added) return 1;
+    }
+    return 0;
 }
 
 static void remove_tray(app *self)
