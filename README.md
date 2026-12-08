@@ -27,13 +27,14 @@
 
 电池阈值保存在程序同目录的 `unsleep.settings`，其他选项不保存。删除该文件即可恢复默认阈值；目录不可写时，本次选择仍有效，但无法保存。
 
-下载版本见 [Releases](https://github.com/Coh1e/unsleep/releases)。当前最新版 v0.3.0 由 MinGW-w64 从迁移后的代码构建，运行时是 UCRT（ADR-0007）；也可按下方步骤从源码构建。
+下载版本见 [Releases](https://github.com/Coh1e/unsleep/releases)。当前最新版 v1.0.0 由 MinGW-w64
+构建，运行时是 UCRT（ADR-0007）；也可按下方步骤从源码构建。
 
 ## 支持矩阵与已知限制
 
 | 平台 | 状态 |
 | --- | --- |
-| Windows 11 x64，无电池设备 | 已验收（首版，2026-10-24） |
+| Windows 11 x64，无电池设备 | 已验收（v0.1.0，2026-10-24）；v1.0.0 未重做 W1／W2／W4 |
 | Windows 11 x64，有电池设备 | 电池阈值与插拔电**未在真机验证** |
 | Windows 10 x64 | 未验证：编译目标是 Win10 起，但没有实机验收 |
 | x86、ARM64 | 未构建、未运行 |
